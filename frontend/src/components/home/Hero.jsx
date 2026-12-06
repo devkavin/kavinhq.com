@@ -36,7 +36,9 @@ export default function Hero() {
   return (
     <section className="home-hero ui-shell" aria-labelledby="home-heading">
       <div className="home-hero-copy">
-        <motion.p className="ui-label" {...entrance(0.08)}>Websites and apps for businesses</motion.p>
+        <motion.p className="hero-location ui-label" {...entrance(0.08)}>
+          <span>Web design &amp; apps</span><span className="hero-location-dot" aria-hidden="true" /><span>Colombo, Sri Lanka</span>
+        </motion.p>
         <MaskedHeading id="home-heading" className="home-hero-title" lines={["Bring in customers.", "Simplify daily work."]} />
         <motion.p className="home-hero-description" {...entrance(0.32)}>
           I’m Kavin. I build websites that make it easy to enquire or buy, and custom apps that replace repetitive work with simpler tools.

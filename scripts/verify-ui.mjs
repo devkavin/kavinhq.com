@@ -169,7 +169,7 @@ async function setInput(client, selector, value) {
   await evaluate(client, `(() => {
     const element = document.querySelector(${JSON.stringify(selector)});
     if (!element) throw new Error(${JSON.stringify(`Missing input: ${selector}`)});
-    const prototype = element instanceof HTMLTextAreaElement ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype;
+    const prototype = Object.getPrototypeOf(element);
     Object.getOwnPropertyDescriptor(prototype, "value").set.call(element, ${JSON.stringify(value)});
     element.dispatchEvent(new Event("input", { bubbles: true }));
     element.dispatchEvent(new Event("change", { bubbles: true }));
@@ -204,25 +204,37 @@ async function verifyHomeInteractions(client, viewport) {
     return {
       toolNames: [...(tools?.querySelectorAll("li") || [])].map((item) => item.textContent),
       toolControls: tools?.querySelectorAll("button").length,
+      toolControlsAtRest: [...(tools?.querySelectorAll("button") || [])].every((button) => getComputedStyle(button).opacity === "0"),
+      hasFadedTools: getComputedStyle(tools.querySelector(".tool-list")).maskImage.includes("linear-gradient"),
+      toolsAreUnboxed: getComputedStyle(tools.querySelector(".tool-list li")).borderTopWidth === "0px",
+      toolPaths: tools?.querySelectorAll(".tool-route-fill").length,
+      hasLocation: document.querySelector('.hero-location')?.textContent.includes('Colombo, Sri Lanka'),
       hasContactLink: document.querySelector('[data-testid="hero-cta-contact"]')?.getAttribute('href') === '/contact',
       serviceLinks: document.querySelectorAll(".studio-service-card[href*='/services#']").length,
       hasServiceDiagrams: document.querySelectorAll(".studio-service-card .diagram-signal").length === 8,
     };
   })()`);
-  if (state.toolNames.length !== 8 || new Set(state.toolNames).size !== 8 || state.toolControls !== 0 || !state.hasContactLink) throw new Error(`Hero contact or tools strip verification failed: ${JSON.stringify(state)}`);
+  if (state.toolNames.length !== 8 || new Set(state.toolNames).size !== 8 || state.toolControls !== 2 || !state.toolControlsAtRest || !state.hasFadedTools || !state.toolsAreUnboxed || state.toolPaths !== 1 || !state.hasLocation || !state.hasContactLink) throw new Error(`Hero or tools verification failed: ${JSON.stringify(state)}`);
   if (state.serviceLinks !== 8 || !state.hasServiceDiagrams) throw new Error("Services are missing linked diagrams");
   await waitFor(() => evaluate(client, `document.querySelector('#faq-question-4')?.getAttribute('aria-expanded') === 'true'`), "FAQ changes answers");
 
-  const markerPosition = `Number.parseFloat(document.querySelector('.tool-strip .ui-route-marker').style.left)`;
+  const fill = `Number.parseFloat(document.querySelector('.tool-route-fill').getAttribute('stroke-dasharray'))`;
   await evaluate(client, `window.scrollTo({top: 0, behavior: 'instant'})`);
-  await waitFor(() => evaluate(client, `${markerPosition} < 85`), "the tools path starts partially filled");
+  await waitFor(() => evaluate(client, `${fill} < 0.85`), "the tools path starts partially filled");
   await evaluate(client, `(() => {
-    const route = document.querySelector('.tool-strip .ui-route');
+    const route = document.querySelector('.tool-strip-heading');
     window.scrollTo({top: scrollY + route.getBoundingClientRect().top - innerHeight * 0.4, behavior: 'instant'});
   })()`);
-  await waitFor(() => evaluate(client, `${markerPosition} > 98 && new DOMMatrixReadOnly(getComputedStyle(document.querySelector('.tool-strip .ui-route-fill')).transform).a > 0.98`), "the tools path fills and its marker reaches the end");
+  await waitFor(() => evaluate(client, `${fill} > 0.98`), "the single tools path fills to its right endpoint");
   await evaluate(client, `window.scrollTo({top: 0, behavior: 'instant'})`);
-  await waitFor(() => evaluate(client, `${markerPosition} < 85`), "the tools path retracts when scrolling back");
+  await waitFor(() => evaluate(client, `${fill} < 0.85`), "the tools path retracts when scrolling back");
+  await click(client, '[aria-label="Next tools"]');
+  await waitFor(() => evaluate(client, `(() => {
+    const tools = document.querySelector('.tool-list');
+    return Math.abs(tools.scrollLeft - (tools.children[1].offsetLeft - tools.children[0].offsetLeft)) < 2;
+  })()`), "the tools carousel settles on its next item");
+  await click(client, '[aria-label="Previous tools"]');
+  await waitFor(() => evaluate(client, `document.querySelector('.tool-list').scrollLeft < 2`), "the tools carousel returns to its first item");
 
   const multipleProjects = await evaluate(client, `Boolean(document.querySelector('[aria-label="Next project"]'))`);
   if (multipleProjects) {
@@ -273,14 +285,26 @@ async function verifyCaseGallery(client, mobile) {
 }
 
 async function verifyContactPreview(client) {
+  await client.send("Emulation.setTimezoneOverride", { timezoneId: "Asia/Colombo" });
   await navigate(client, "/contact");
   await waitFor(() => evaluate(client, `Boolean(document.querySelector('[data-testid="contact-name"]'))`), "contact form inputs");
+  await waitFor(() => evaluate(client, `document.querySelector('#contact-form-error') === null && document.querySelector('[data-testid="contact-budget-currency"]')?.value === 'LKR'`), "Colombo defaults to LKR");
   await setInput(client, '[data-testid="contact-name"]', "Kavin verification");
   await setInput(client, '[data-testid="contact-brief"]', "A fast portfolio with a clear project path.");
+  await click(client, 'input[name="projectType"][value="Business Site"]');
+  await setInput(client, '[data-testid="contact-budget"]', "2.500,50");
+  await setInput(client, '[data-testid="contact-budget-currency"]', "EUR");
   await waitFor(
-    () => evaluate(client, `document.querySelector('[data-testid="whatsapp-preview"]')?.textContent.includes("Kavin verification")`),
-    "the live WhatsApp preview",
+    () => evaluate(client, `(() => {
+      const preview = document.querySelector('[data-testid="whatsapp-preview"]')?.textContent ?? '';
+      const selector = document.querySelector('.budget-currency-select');
+      return ['Kavin verification', 'Project type: Business Site', 'Budget: EUR 2.500,50'].every((line) => preview.includes(line))
+        && document.querySelector('.budget-currency-value')?.textContent === 'EUR'
+        && getComputedStyle(selector).opacity === '0';
+    })()`),
+    "the live WhatsApp preview reflects the chosen project type and currency",
   );
+  await client.send("Emulation.setTimezoneOverride", { timezoneId: "" });
 }
 
 async function verifyAdmin(client, viewportName) {
@@ -386,8 +410,8 @@ async function verifyViewport(chromePath, viewport) {
     await client.send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "reduce" }] });
     await navigate(client, "/");
     await waitFor(() => evaluate(client, 'Boolean(document.querySelector("h1"))'), "reduced-motion hero");
-    const reducedVisible = await evaluate(client, `(() => { const h1 = document.querySelector("h1"); const box = h1?.getBoundingClientRect(); return Boolean(h1 && box.width > 0 && box.height > 0 && getComputedStyle(h1).opacity !== "0" && document.querySelectorAll('.hero-examples figure').length === 2 && document.querySelector('.tool-strip .ui-route-marker')?.style.left === '100%'); })()`);
-    if (!reducedVisible) throw new Error("Hero content was hidden with reduced motion enabled");
+    const reducedVisible = await evaluate(client, `(() => { const h1 = document.querySelector("h1"); const box = h1?.getBoundingClientRect(); const path = document.querySelector('.tool-route-fill'); return Boolean(h1 && box.width > 0 && box.height > 0 && getComputedStyle(h1).opacity !== "0" && document.querySelectorAll('.hero-examples figure').length === 2 && path && getComputedStyle(path).strokeDasharray === 'none'); })()`);
+    if (!reducedVisible) throw new Error("The hero and full tools path should be visible with reduced motion enabled");
     await capture(client, "home-reduced-motion", viewport.name);
     await client.send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "no-preference" }] });
 

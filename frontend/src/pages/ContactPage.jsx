@@ -6,10 +6,11 @@ import PageTransition from "../components/layout/PageTransition";
 import Seo from "../components/layout/Seo";
 import { useSettings } from "../context/SettingsContext";
 import { buildWhatsAppUrl } from "../lib/whatsapp";
+import { suggestBudgetCurrency } from "../lib/budgetCurrency";
 
 export default function ContactPage() {
   const settings = useSettings();
-  const [form, setForm] = useState({ name: "", projectType: "", budget: "", brief: "" });
+  const [form, setForm] = useState(() => ({ name: "", projectType: "", budget: "", budgetCurrency: suggestBudgetCurrency(), brief: "" }));
   return <PageTransition><Seo title="Contact" description="Tell KAVINHQ what you want to build and continue the conversation on WhatsApp."/><main className="contact-page page-shell">
     <header className="page-hero contact-heading"><span className="eyebrow">Start a project</span><h1>Let’s build <span className="text-gradient">yours.</span></h1><p>A few useful details are enough to begin. Your message stays with you until WhatsApp opens.</p></header>
     <section className="contact-layout"><ContactForm settings={settings} form={form} setForm={setForm}/><aside className="contact-aside">

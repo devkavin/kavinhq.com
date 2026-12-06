@@ -1,10 +1,12 @@
 export function composeWhatsAppMessage(opening, details) {
+  const budget = details.budget?.trim();
+  const budgetText = [details.budgetCurrency, budget].filter(Boolean).join(" ");
   const lines = [
     opening.trim(),
     "",
     `Name: ${details.name || "Not provided"}`,
     `Project type: ${details.projectType || "Not selected"}`,
-    `Budget: ${details.budget || "Not selected"}`,
+    ...(budget ? [`Budget: ${budgetText}`] : []),
     `Brief: ${details.brief || "I would like to discuss the details."}`,
   ];
   return lines.join("\n");
