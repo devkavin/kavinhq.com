@@ -33,7 +33,7 @@ export default function Footer() {
         </div>
         <div className="studio-footer-bottom">
           <small>© {new Date().getFullYear()} KAVINHQ</small>
-          <RouteLine />
+          <RouteLine offset={["start end", "start 97%"]} />
           <button className="ui-link" type="button" onClick={() => window.dispatchEvent(new Event("kavinhq:scroll-top"))} data-testid="footer-back-to-top">
             Back to top <ArrowUp size={16} aria-hidden="true" />
           </button>

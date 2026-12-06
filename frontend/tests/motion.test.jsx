@@ -1,10 +1,10 @@
 import React from "react";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import Hero from "../src/components/home/Hero";
 import CustomCursor from "../src/components/motion/CustomCursor";
 import MagneticButton from "../src/components/motion/MagneticButton";
-import Marquee from "../src/components/motion/Marquee";
+import ToolsStrip from "../src/components/home/ToolsStrip";
 import ScrambleLabel from "../src/components/motion/ScrambleLabel";
 import SpotlightCard from "../src/components/motion/SpotlightCard";
 import { ReducedMotionProvider } from "../src/context/ReducedMotionContext";
@@ -32,7 +32,7 @@ test("reduced motion renders every hero line in its final position", () => {
   const { container } = render(<ReducedMotionProvider><MemoryRouter><Hero /></MemoryRouter></ReducedMotionProvider>);
   const lines = [...container.querySelectorAll(".heading-mask > span")];
   expect(lines).toHaveLength(2);
-  expect(container.querySelector(".light-rays canvas")).not.toBeInTheDocument();
+  expect(screen.getByRole("complementary", { name: "Examples of my work" })).toBeInTheDocument();
   expect(lines.every((line) => !line.style.transform || line.style.transform === "none")).toBe(true);
 });
 
@@ -44,10 +44,12 @@ test("magnetic wrapper preserves keyboard button activation", () => {
   expect(activated).toBe(true);
 });
 
-test("marquee duplicates content and hides the repeated copy", () => {
-  render(<Marquee items={["Landing Pages", "E-Commerce"]} />);
-  expect(screen.getAllByText("Landing Pages")).toHaveLength(2);
-  expect(screen.getByTestId("marquee-copy")).toHaveAttribute("aria-hidden", "true");
+test("the tools strip exposes a single static list without playback controls", () => {
+  render(<ToolsStrip />);
+  const strip = within(screen.getByRole("region", { name: "Tools I work with" }));
+  expect(strip.queryAllByRole("button")).toHaveLength(0);
+  expect(strip.getAllByRole("listitem")).toHaveLength(8);
+  expect(strip.getAllByText("React")).toHaveLength(1);
 });
 
 test("spotlight card records local pointer coordinates", () => {

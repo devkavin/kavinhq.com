@@ -20,7 +20,7 @@ const chromeCandidates = [
 ].filter(Boolean);
 
 const pageChecks = [
-  ["home", "/", "Websites that demand attention.", '[data-testid="hero-cta-contact"]'],
+  ["home", "/", "Bring in customers. Simplify daily work.", '[data-testid="hero-cta-contact"]'],
   ["portfolio", "/portfolio", "Work that earns attention.", '[data-testid="portfolio-filter-all"]'],
   ["case-study", "/portfolio/apexmetrics-saas-dashboard", "ApexMetrics SaaS Dashboard", '[data-testid="case-live"]'],
   ["case-study-missing", "/portfolio/does-not-exist", "PROJECT NOT FOUND", '[data-testid="not-found-back"]'],
@@ -83,7 +83,11 @@ class CdpClient {
 async function waitFor(check, label, timeout = 12000) {
   const started = Date.now();
   while (Date.now() - started < timeout) {
-    if (await check()) return;
+    try {
+      if (await check()) return;
+    } catch (error) {
+      if (!/Inspected target navigated or closed|Execution context was destroyed/i.test(error.message)) throw error;
+    }
     await sleep(150);
   }
   throw new Error(`Timed out waiting for ${label}`);
@@ -189,24 +193,36 @@ async function setCheckbox(client, selector, checked) {
 }
 
 async function verifyHomeInteractions(client, viewport) {
+  await waitFor(() => evaluate(client, `(() => {
+    const examples = [...document.querySelectorAll('.hero-examples img')];
+    return examples.length === 2 && examples.every((image) => image.complete && image.naturalWidth > 0);
+  })()`), "both hero project previews load");
   const state = await evaluate(client, `(() => {
-    const marquee = document.querySelector(".marquee-track");
+    const tools = document.querySelector(".tool-strip");
     const ownership = [...document.querySelectorAll(".faq-item button")].find((item) => item.textContent.includes("Will I own the website?"));
     ownership?.click();
-    const animation = marquee ? getComputedStyle(marquee) : null;
     return {
-      marqueeGroups: marquee?.querySelectorAll(":scope > .marquee-group").length || 0,
-      marqueeItems: marquee?.querySelectorAll(".marquee-group > span").length || 0,
-      duplicateHidden: marquee?.querySelector('[data-testid="marquee-copy"]')?.getAttribute("aria-hidden") === "true",
-      animationName: animation?.animationName || "",
-      animationDuration: animation?.animationDuration || "",
+      toolNames: [...(tools?.querySelectorAll("li") || [])].map((item) => item.textContent),
+      toolControls: tools?.querySelectorAll("button").length,
+      hasContactLink: document.querySelector('[data-testid="hero-cta-contact"]')?.getAttribute('href') === '/contact',
       serviceLinks: document.querySelectorAll(".studio-service-card[href*='/services#']").length,
       hasServiceDiagrams: document.querySelectorAll(".studio-service-card .diagram-signal").length === 8,
     };
   })()`);
-  if (state.marqueeGroups !== 2 || state.marqueeItems < 16 || !state.duplicateHidden || state.animationName !== "marquee" || state.animationDuration !== "48s") throw new Error(`Marquee verification failed: ${JSON.stringify(state)}`);
+  if (state.toolNames.length !== 8 || new Set(state.toolNames).size !== 8 || state.toolControls !== 0 || !state.hasContactLink) throw new Error(`Hero contact or tools strip verification failed: ${JSON.stringify(state)}`);
   if (state.serviceLinks !== 8 || !state.hasServiceDiagrams) throw new Error("Services are missing linked diagrams");
   await waitFor(() => evaluate(client, `document.querySelector('#faq-question-4')?.getAttribute('aria-expanded') === 'true'`), "FAQ changes answers");
+
+  const markerPosition = `Number.parseFloat(document.querySelector('.tool-strip .ui-route-marker').style.left)`;
+  await evaluate(client, `window.scrollTo({top: 0, behavior: 'instant'})`);
+  await waitFor(() => evaluate(client, `${markerPosition} < 85`), "the tools path starts partially filled");
+  await evaluate(client, `(() => {
+    const route = document.querySelector('.tool-strip .ui-route');
+    window.scrollTo({top: scrollY + route.getBoundingClientRect().top - innerHeight * 0.4, behavior: 'instant'});
+  })()`);
+  await waitFor(() => evaluate(client, `${markerPosition} > 98 && new DOMMatrixReadOnly(getComputedStyle(document.querySelector('.tool-strip .ui-route-fill')).transform).a > 0.98`), "the tools path fills and its marker reaches the end");
+  await evaluate(client, `window.scrollTo({top: 0, behavior: 'instant'})`);
+  await waitFor(() => evaluate(client, `${markerPosition} < 85`), "the tools path retracts when scrolling back");
 
   const multipleProjects = await evaluate(client, `Boolean(document.querySelector('[aria-label="Next project"]'))`);
   if (multipleProjects) {
@@ -326,8 +342,7 @@ async function verifyViewport(chromePath, viewport) {
   const userDataDir = join(tmpdir(), `kavinhq-browser-${viewport.name}-${process.pid}`);
   const processHandle = spawn(chromePath, [
     "--headless=new",
-    "--use-angle=swiftshader",
-    ...(["127.0.0.1", "localhost"].includes(new URL(siteBase).hostname) ? ["--enable-unsafe-swiftshader"] : []),
+    "--disable-gpu",
     "--no-first-run",
     "--no-default-browser-check",
     "--remote-allow-origins=*",
@@ -368,12 +383,10 @@ async function verifyViewport(chromePath, viewport) {
     await verifyContactPreview(client);
     await capture(client, "contact-live-preview", viewport.name);
 
-    await navigate(client, "/");
     await client.send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "reduce" }] });
-    await client.send("Page.reload", { ignoreCache: true });
-    await waitFor(() => evaluate(client, 'document.readyState === "complete"'), "reduced-motion home");
+    await navigate(client, "/");
     await waitFor(() => evaluate(client, 'Boolean(document.querySelector("h1"))'), "reduced-motion hero");
-    const reducedVisible = await evaluate(client, `(() => { const h1 = document.querySelector("h1"); const box = h1?.getBoundingClientRect(); return Boolean(h1 && box.width > 0 && box.height > 0 && getComputedStyle(h1).opacity !== "0" && !document.querySelector('.light-rays canvas')); })()`);
+    const reducedVisible = await evaluate(client, `(() => { const h1 = document.querySelector("h1"); const box = h1?.getBoundingClientRect(); return Boolean(h1 && box.width > 0 && box.height > 0 && getComputedStyle(h1).opacity !== "0" && document.querySelectorAll('.hero-examples figure').length === 2 && document.querySelector('.tool-strip .ui-route-marker')?.style.left === '100%'); })()`);
     if (!reducedVisible) throw new Error("Hero content was hidden with reduced motion enabled");
     await capture(client, "home-reduced-motion", viewport.name);
     await client.send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "no-preference" }] });

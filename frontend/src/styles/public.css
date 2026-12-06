@@ -110,8 +110,9 @@ button.ui-icon-button:is(:disabled, [aria-disabled="true"]) { opacity: .5; }
 .public-site .button-ghost { color: var(--ink); background: var(--surface); border-color: var(--line); }
 .public-site .button-ghost:is(:hover, :focus-visible) { border-color: var(--accent); color: var(--accent); }
 .ui-route {
-  display: flex;
-  align-items: center;
+  --route-color: var(--accent);
+  position: relative;
+  display: block;
   flex: 1 1 2.375rem;
   min-width: 0;
   min-height: 10px;
@@ -119,14 +120,23 @@ button.ui-icon-button:is(:disabled, [aria-disabled="true"]) { opacity: .5; }
 }
 .ui-route::before {
   content: "";
-  height: 2px;
-  width: min(2.5rem, 25%);
-  background: var(--accent);
-  order: 1;
+  left: 0;
 }
-.ui-route::after { content: ""; flex: 1; border-top: 2px dotted currentColor; order: 3; opacity: .65; }
-.ui-route i { width: 8px; height: 8px; flex: none; border: 1.5px solid currentColor; border-radius: 50%; }
-.ui-route i:last-child { order: 2; color: var(--accent); }
+.ui-route::after { content: ""; right: 0; }
+.ui-route::before, .ui-route::after, .ui-route-marker {
+  position: absolute;
+  top: 50%;
+  width: 8px;
+  height: 8px;
+  border: 1.5px solid currentColor;
+  border-radius: 50%;
+  background: var(--paper);
+  transform: translateY(-50%);
+}
+.ui-route-track { position: absolute; z-index: 1; inset: 50% 4px auto; height: 2px; transform: translateY(-50%); }
+.ui-route-track::before { content: ""; position: absolute; inset: 0; border-top: 2px dotted currentColor; opacity: .65; }
+.ui-route-fill { position: absolute; inset: 0; background: var(--route-color); transform-origin: left; }
+.ui-route-marker { color: var(--route-color); background: var(--route-color); transform: translate(-50%, -50%); }
 
 .public-site .skip-nav {
   position: fixed;
@@ -218,9 +228,8 @@ button.ui-icon-button:is(:disabled, [aria-disabled="true"]) { opacity: .5; }
   padding-top: 1rem;
   margin-top: clamp(2rem, 5vw, 3.5rem);
 }
-.studio-footer .ui-route { color: var(--night-muted); }
-.studio-footer .ui-route::before { background: var(--night-accent); }
-.studio-footer .ui-route i:last-child { color: var(--night-accent); }
+.studio-footer .ui-route { color: var(--night-muted); --route-color: var(--night-accent); }
+.studio-footer .ui-route::before, .studio-footer .ui-route::after { background: var(--night); }
 .studio-footer .ui-link:is(:hover, :focus-visible) svg { transform: translateY(-2px); }
 .studio-footer nav .ui-link:is(:hover, :focus-visible) svg { transform: translateX(3px); }
 .studio-footer :focus-visible, .studio-process :focus-visible { outline-color: var(--night-accent); }

@@ -48,16 +48,6 @@ img { display: block; max-width: 100%; }
 .cursor-dot { width: 8px; height: 8px; margin: -4px 0 0 -4px; border-radius: 50%; background: #00f0ff; box-shadow: 0 0 16px #00f0ff; }
 .cursor-ring { width: 36px; height: 36px; margin: -18px 0 0 -18px; border: 1px solid rgba(0,240,255,.7); border-radius: 50%; display: grid; place-items: center; }
 .cursor-ring span { font: 600 6px/1 "JetBrains Mono", monospace; letter-spacing: .08em; }
-@keyframes marquee {
-  0% { transform: translateX(0); }
-  100% { transform: translateX(-50%); }
-}
-.marquee { overflow: hidden; border-block: 1px solid rgba(255,255,255,.1); }
-.marquee-track { width: max-content; display: flex; animation: marquee 48s linear infinite; }
-.marquee:hover .marquee-track { animation-play-state: paused; }
-.marquee-group { display: flex; align-items: center; }
-.marquee-group span { display: flex; align-items: center; gap: 2rem; padding: 1rem; font: 600 clamp(1.1rem,2vw,1.7rem)/1 "Clash Display", sans-serif; white-space: nowrap; }
-.marquee-group i { width: 6px; height: 6px; border: 1px solid #00ff87; transform: rotate(45deg); }
 .site-nav { position: fixed; z-index: 100; top: 0; left: 0; right: 0; height: 82px; display: flex; align-items: center; justify-content: space-between; gap: 2rem; padding: 0 clamp(1.2rem,4vw,4.5rem); border-bottom: 1px solid transparent; transition: background .35s, border-color .35s, height .35s; }
 .site-nav.is-scrolled { height: 70px; background: rgba(5,7,10,.75); backdrop-filter: blur(18px); border-color: rgba(255,255,255,.07); }
 .desktop-nav { display: flex; align-items: center; gap: 2rem; }

@@ -14,8 +14,11 @@ test("home page presents the complete project path", async () => {
   vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(JSON.stringify(projects), { status: 200, headers: { "Content-Type": "application/json" } })));
   render(<HelmetProvider><MemoryRouter><HomePage /></MemoryRouter></HelmetProvider>);
   expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
-  expect(screen.getByRole("heading", { level: 1 })).toHaveAccessibleName("Websites that demand attention.");
-  expect(screen.getByTestId("hero-cta-contact")).toHaveAttribute("href", "/contact");
+  expect(screen.getByRole("heading", { level: 1 })).toHaveAccessibleName("Bring in customers. Simplify daily work.");
+  expect(screen.getByRole("link", { name: "Discuss your project" })).toHaveAttribute("href", "/contact");
+  const workExamples = within(screen.getByRole("complementary", { name: "Examples of my work" }));
+  expect(workExamples.getByRole("img", { name: "The Cake Studio website" })).toBeInTheDocument();
+  expect(workExamples.getByRole("img", { name: "Pennywise finance app" })).toBeInTheDocument();
   expect(screen.getByTestId("hero-cta-portfolio")).toHaveAttribute("href", "/portfolio");
   expect(screen.getAllByTestId(/service-card-/)).toHaveLength(8);
   expect(screen.getAllByTestId(/process-step-/)).toHaveLength(4);

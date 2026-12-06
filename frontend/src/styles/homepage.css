@@ -1,64 +1,66 @@
 /* Home composition and interaction states. See ui.md for the portable specification. */
-.light-hero {
+.home-hero {
   position: relative;
-  isolation: isolate;
   display: grid;
-  place-items: center;
-  min-height: clamp(39rem, 50vw, 47rem);
-  padding: clamp(9.25rem, 12vw, 12rem) var(--gutter) 7rem;
-  text-align: center;
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+  align-items: center;
+  gap: clamp(1.5rem, 5vw, 5rem);
+  min-height: clamp(37rem, 48vw, 44rem);
+  padding-block: clamp(9.25rem, 12vw, 11.5rem) 6.25rem;
 }
-.light-rays {
-  position: absolute;
-  z-index: -1;
-  inset: 0 0 auto;
-  height: 98%;
+.hero-examples {
+  display: grid;
+  gap: .75rem;
+  min-width: 0;
+  margin: 0;
+}
+.hero-example {
+  width: 92%;
+  min-width: 0;
+  margin: 0;
   overflow: hidden;
-  mask-image: linear-gradient(#000 52%, transparent 98%);
-  pointer-events: none;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: 0 8px 22px #1016240b;
 }
-.light-rays::before {
-  content: "";
-  position: absolute;
-  inset: -8% -8% 0;
-  background:
-    radial-gradient(ellipse at 50% 0%, #e4f5fd 1%, #a9c7f16e 39%, transparent 72%),
-    repeating-conic-gradient(from 102deg at 50% -12%, #80bdf047 0deg, #769ce96e 7deg, #e9f9ff08 15deg, #c4d5f237 22deg, #e4f0fc5e 28deg);
-  filter: blur(11px);
+.hero-example:last-child { justify-self: end; }
+.hero-example-image { aspect-ratio: 2.35; background: var(--accent-soft); }
+.hero-example-image img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 37%; }
+.hero-example figcaption {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: .2rem .75rem;
+  padding: .6rem .85rem;
+  text-align: start;
 }
-.light-rays canvas {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  opacity: 0;
-  transition: opacity .85s ease;
-}
-.light-rays canvas.is-ready { opacity: 1; }
-.light-hero-copy { width: min(100%, 64rem); }
-.light-hero .ui-label { color: var(--ink); }
-.light-hero-title {
-  margin: 1.45rem auto 1.4rem;
-  font: 600 clamp(3.05rem, 6.4vw, 6.1rem)/1.045 var(--sans);
+.hero-example figcaption span { color: var(--muted); font: 500 .7rem/1.45 var(--mono); }
+.hero-example figcaption strong { font-size: .9rem; font-weight: 650; }
+.home-hero .ui-label { color: var(--accent); }
+.home-hero-title {
+  margin: 1.1rem 0 1.25rem;
+  font: 600 clamp(2.8rem, 5.15vw, 5.15rem)/1.06 var(--sans);
   letter-spacing: -.06em;
   word-spacing: .075em;
   text-wrap: balance;
 }
-.light-hero-title .heading-mask { padding: 0 .075em .08em; }
-.light-hero-description {
+.home-hero-title .heading-mask { padding: 0 .075em .08em; margin-inline: -.075em; }
+.home-hero-description {
   max-width: 33.5rem;
-  margin: 0 auto;
+  margin: 0;
   color: var(--muted);
   font-size: clamp(1rem, 1.55vw, 1.22rem);
 }
-.light-hero-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .45rem 1.65rem; margin: 1.85rem auto 0; }
-.light-hero-actions .button { min-height: 52px; padding-inline: 1.3rem; gap: .75rem; }
-.light-hero-actions .ui-link { color: var(--ink); text-decoration-color: currentColor; }
-.light-hero-actions .ui-link:is(:hover, :focus-visible) { color: var(--accent); }
+.home-hero-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .45rem 1.65rem; margin-top: 1.85rem; }
+.home-hero-actions .button { min-height: 52px; padding-inline: 1.3rem; gap: .75rem; }
+.home-hero-actions .ui-link { color: var(--ink); text-decoration-color: currentColor; }
+.home-hero-actions .ui-link:is(:hover, :focus-visible) { color: var(--accent); }
 .hero-scroll-link {
   position: absolute;
   bottom: 1.4rem;
-  left: var(--gutter);
+  left: 0;
   display: grid;
   width: 44px;
   height: 44px;
@@ -78,17 +80,17 @@
   min-height: 44px;
 }
 .tool-strip-heading h2 { flex: none; }
-.tool-strip-heading .ui-icon-button { background: transparent; }
-.tool-marquee {
-  margin-top: .8rem;
-  border: none;
+.tool-list {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: .55rem;
+  margin: .8rem 0 0;
+  padding: 0;
+  list-style: none;
   color: var(--muted);
-  mask-image: linear-gradient(to right, transparent, #000 9% 91%, transparent);
 }
-.tool-marquee .marquee-group > span { gap: 1.2rem; padding: .9rem 1.3rem; font: 500 clamp(.85rem, 1.2vw, 1.04rem)/1.25 var(--mono); }
-.tool-marquee .marquee-group b { font-weight: inherit; }
-.tool-marquee .marquee-group i { border: 1px solid var(--accent); border-radius: 50%; transform: none; }
-.tool-marquee.is-paused .marquee-track { animation-play-state: paused; }
+.tool-list li { padding: .5rem .78rem; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); font: 500 .81rem/1.3 var(--mono); }
 
 .studio-intro {
   display: grid;
@@ -355,12 +357,18 @@
   .studio-intro > div:first-child .ui-route { max-width: 8rem; }
   .studio-principles li::before { top: 2rem; }
 }
-@media (max-width: 620px) {
-  .light-hero { min-height: 37.5rem; padding-top: 8.6rem; padding-bottom: 5.5rem; }
-  .light-hero-title { font-size: clamp(2.5rem, 10.5vw, 3.8rem); text-wrap: wrap; }
-  .light-hero-title .heading-mask:first-child { max-width: 11ch; margin-inline: auto; }
-  .light-hero-actions { flex-direction: column; }
+@media (max-width: 760px) {
+  .home-hero { grid-template-columns: 1fr; justify-items: center; gap: 1.5rem; text-align: center; padding-block: 8rem 5rem; }
+  .home-hero-title { font-size: clamp(2.5rem, 9.2vw, 4rem); }
+  .home-hero-description { margin-inline: auto; }
+  .home-hero-actions { justify-content: center; margin-top: 1.35rem; }
+  .hero-examples { width: min(100%, 37rem); grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .55rem; }
+  .hero-example { width: 100%; border-radius: 12px; }
+  .hero-example-image { aspect-ratio: 1.7; }
+  .hero-example figcaption { flex-direction: column; gap: .1rem; padding: .5rem .55rem; }
   .hero-scroll-link { left: calc(50% - 22px); bottom: .55rem; }
+}
+@media (max-width: 620px) {
   .selected-work .ui-section-heading .ui-route { margin: 0; }
   .work-track { --slide-gutter: 6%; }
   .work-caption { align-items: start; flex-direction: column; }
@@ -376,11 +384,6 @@
   .process-graphic svg { max-width: 1.65rem; max-height: 1.65rem; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .tool-marquee { mask-image: none; }
-  .tool-marquee .marquee-track { animation: none; width: auto; }
-  .tool-marquee .marquee-group { flex-wrap: wrap; }
-  .tool-marquee .marquee-group > span { padding: .4rem .6rem; }
-  .tool-marquee .marquee-group[aria-hidden="true"] { display: none; }
   .work-slide { transform: none; }
   .feature-sticky, .process-rail { position: static; }
   .process-rail-track > span { display: none; }

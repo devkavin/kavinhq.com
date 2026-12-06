@@ -4,7 +4,7 @@ import Faq from "../components/home/Faq";
 import Hero from "../components/home/Hero";
 import Process from "../components/home/Process";
 import SelectedWork from "../components/home/SelectedWork";
-import ServiceMarquee from "../components/home/ServiceMarquee";
+import ToolsStrip from "../components/home/ToolsStrip";
 import ServicesBento from "../components/home/ServicesBento";
 import { Introduction, Principles } from "../components/home/StudioNotes";
 import TrustRow from "../components/home/TrustRow";
@@ -17,7 +17,7 @@ export default function HomePage() {
       <Seo title="KAVINHQ" description="Kavin designs and builds fast, search-ready websites, e-commerce stores and custom web experiences." />
       <main id="main">
         <Hero />
-        <ServiceMarquee />
+        <ToolsStrip />
         <Introduction />
         <SelectedWork />
         <ServicesBento />
