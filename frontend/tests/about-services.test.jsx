@@ -10,7 +10,7 @@ const wrap = (component) => render(<HelmetProvider><MemoryRouter>{component}</Me
 test("about page tells the story through profile, stack and principles", () => {
   wrap(<AboutPage />);
   expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
-  expect(screen.getByRole("heading", { level: 1 })).toHaveAccessibleName("THE PERSON BEHIND THE PIXELS");
+  expect(screen.getByRole("heading", { level: 1 })).toHaveAccessibleName("The person behind the pixels.");
   expect(screen.getByText("$ whoami")).toBeInTheDocument();
   expect(screen.getByText("$ cat specialties.txt")).toBeInTheDocument();
   expect(screen.getByText("$ status")).toBeInTheDocument();
@@ -21,7 +21,7 @@ test("about page tells the story through profile, stack and principles", () => {
 test("services page details eight services and closes with guidance", () => {
   wrap(<ServicesPage />);
   expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
-  expect(screen.getByRole("heading", { level: 1 })).toHaveAccessibleName("EVERYTHING YOUR SITE NEEDS. ONE ROOF.");
+  expect(screen.getByRole("heading", { level: 1 })).toHaveAccessibleName("Everything your site needs. One roof.");
   expect(screen.getAllByTestId(/service-detail-/)).toHaveLength(8);
-  expect(screen.getByText("NOT SURE WHICH ONE YOU NEED?")).toBeInTheDocument();
+  expect(screen.getByText("Let’s find the right scope.")).toBeInTheDocument();
 });

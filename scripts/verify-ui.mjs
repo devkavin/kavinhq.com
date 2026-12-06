@@ -1,14 +1,15 @@
 import { spawn } from "node:child_process";
 import { mkdir, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
+import { join, relative, resolve } from "node:path";
 
 const siteBase = (process.env.KAVINHQ_SITE_BASE || "http://127.0.0.1:5173").replace(/\/$/, "");
 const apiBase = (process.env.KAVINHQ_API_BASE || siteBase).replace(/\/$/, "");
 const adminEmail = process.env.ADMIN_EMAIL;
 const adminPassword = process.env.ADMIN_PASSWORD;
 const screenshotDir = resolve("artifacts", "screenshots");
-if (!adminEmail || !adminPassword) throw new Error("ADMIN_EMAIL and ADMIN_PASSWORD are required for browser verification.");
+const publicOnly = process.argv.includes("--public-only");
+if (!publicOnly && (!adminEmail || !adminPassword)) throw new Error("ADMIN_EMAIL and ADMIN_PASSWORD are required to verify admin actions. Use --public-only for public UI checks.");
 
 const chromeCandidates = [
   process.env.CHROME_PATH,
@@ -19,13 +20,13 @@ const chromeCandidates = [
 ].filter(Boolean);
 
 const pageChecks = [
-  ["home", "/", "WEBSITES THAT DEMAND ATTENTION.", '[data-testid="hero-cta-whatsapp"]'],
-  ["portfolio", "/portfolio", "WORK THAT EARNS ATTENTION.", '[data-testid="portfolio-filter-all"]'],
+  ["home", "/", "Websites that demand attention.", '[data-testid="hero-cta-contact"]'],
+  ["portfolio", "/portfolio", "Work that earns attention.", '[data-testid="portfolio-filter-all"]'],
   ["case-study", "/portfolio/apexmetrics-saas-dashboard", "ApexMetrics SaaS Dashboard", '[data-testid="case-live"]'],
   ["case-study-missing", "/portfolio/does-not-exist", "PROJECT NOT FOUND", '[data-testid="not-found-back"]'],
-  ["about", "/about", "THE PERSON BEHIND THE PIXELS", '[data-testid="about-contact"]'],
-  ["services", "/services", "EVERYTHING YOUR SITE NEEDS. ONE ROOF.", '[data-testid="services-contact"]'],
-  ["contact", "/contact", "LET'S BUILD YOURS.", '[data-testid="contact-form"]'],
+  ["about", "/about", "The person behind the pixels.", '[data-testid="about-contact"]'],
+  ["services", "/services", "Everything your site needs. One roof.", '[data-testid="services-contact"]'],
+  ["contact", "/contact", "Let’s build yours.", '[data-testid="contact-form"]'],
   ["admin-login", "/admin", "Welcome back.", '[data-testid="admin-login-submit"]'],
 ];
 
@@ -187,12 +188,11 @@ async function setCheckbox(client, selector, checked) {
   })()`);
 }
 
-async function verifyHomeInteractions(client) {
+async function verifyHomeInteractions(client, viewport) {
   const state = await evaluate(client, `(() => {
     const marquee = document.querySelector(".marquee-track");
-    const card = document.querySelector(".spotlight-card");
-    const box = card?.getBoundingClientRect();
-    if (card && box) card.dispatchEvent(new MouseEvent("mousemove", { bubbles: true, clientX: box.left + 24, clientY: box.top + 24 }));
+    const ownership = [...document.querySelectorAll(".faq-item button")].find((item) => item.textContent.includes("Will I own the website?"));
+    ownership?.click();
     const animation = marquee ? getComputedStyle(marquee) : null;
     return {
       marqueeGroups: marquee?.querySelectorAll(":scope > .marquee-group").length || 0,
@@ -200,12 +200,49 @@ async function verifyHomeInteractions(client) {
       duplicateHidden: marquee?.querySelector('[data-testid="marquee-copy"]')?.getAttribute("aria-hidden") === "true",
       animationName: animation?.animationName || "",
       animationDuration: animation?.animationDuration || "",
-      spotlightX: card?.style.getPropertyValue("--mx") || "",
-      spotlightY: card?.style.getPropertyValue("--my") || "",
+      serviceLinks: document.querySelectorAll(".studio-service-card[href*='/services#']").length,
+      hasServiceDiagrams: document.querySelectorAll(".studio-service-card .diagram-signal").length === 8,
     };
   })()`);
   if (state.marqueeGroups !== 2 || state.marqueeItems < 16 || !state.duplicateHidden || state.animationName !== "marquee" || state.animationDuration !== "48s") throw new Error(`Marquee verification failed: ${JSON.stringify(state)}`);
-  if (!state.spotlightX || !state.spotlightY) throw new Error("Spotlight card did not respond to pointer movement");
+  if (state.serviceLinks !== 8 || !state.hasServiceDiagrams) throw new Error("Services are missing linked diagrams");
+  await waitFor(() => evaluate(client, `document.querySelector('#faq-question-4')?.getAttribute('aria-expanded') === 'true'`), "FAQ changes answers");
+
+  const multipleProjects = await evaluate(client, `Boolean(document.querySelector('[aria-label="Next project"]'))`);
+  if (multipleProjects) {
+    const caseLink = `.work-caption a[href]`;
+    const first = await evaluate(client, `document.querySelector(${JSON.stringify(caseLink)}).getAttribute('href')`);
+    await click(client, '[aria-label="Next project"]');
+    await waitFor(() => evaluate(client, `document.querySelector(${JSON.stringify(caseLink)}).getAttribute('href') !== ${JSON.stringify(first)}`), "the next case study");
+    await waitFor(() => evaluate(client, `(() => {
+      const track = document.querySelector('.work-track');
+      const slide = track.querySelector('[data-current="true"]');
+      const centered = Math.abs(slide.offsetLeft + slide.offsetWidth / 2 - track.scrollLeft - track.clientWidth / 2) < 2;
+      return centered && track.scrollLeft > 10 && slide.querySelector('a').getAttribute('href') === document.querySelector(${JSON.stringify(caseLink)}).getAttribute('href');
+    })()`), "the centered project and its caption agree");
+  }
+
+  await click(client, '.hero-scroll-link');
+  await waitFor(() => evaluate(client, `document.activeElement?.id === 'selected-work'`), "the hero jump moves keyboard focus");
+  await waitFor(() => evaluate(client, `Math.abs(document.querySelector('#selected-work').getBoundingClientRect().top - 100) < 10`), "selected work clears the masthead");
+  await waitFor(() => evaluate(client, `Number(getComputedStyle(document.querySelector('.studio-intro-copy .scroll-word:last-child')).getPropertyValue('--word-color')) > 90`), "intro text reaches its final color on scroll");
+
+  const sticky = await evaluate(client, `(() => {
+    const preview = document.querySelector('.feature-sticky');
+    const rail = document.querySelector('.process-rail');
+    return { preview: preview ? getComputedStyle(preview).position : null, rail: getComputedStyle(rail).position, railDisplay: getComputedStyle(rail).display };
+  })()`);
+  if (!viewport.mobile && (sticky.rail !== "sticky" || (sticky.preview && sticky.preview !== "sticky"))) throw new Error("Desktop sticky storytelling is unavailable");
+  if (viewport.mobile && (sticky.railDisplay !== "none" || (sticky.preview && sticky.preview !== "static"))) throw new Error("Mobile storytelling did not stack");
+
+  if (!viewport.mobile) {
+    await click(client, '.process-rail a[href$="#process-build"]');
+    await waitFor(() => evaluate(client, `document.activeElement?.id === 'process-build' && document.querySelector('.process-rail a[href$="#process-build"]')?.getAttribute('aria-current') === 'step'`), "the process rail tracks the build step");
+  }
+
+  await click(client, 'a[href="/services#custom-apps"]');
+  await waitFor(() => evaluate(client, `location.pathname === '/services' && document.activeElement?.id === 'custom-apps'`), "the linked service receives focus across routes");
+  await navigate(client, "/");
 }
 
 async function verifyCaseGallery(client, mobile) {
@@ -289,7 +326,8 @@ async function verifyViewport(chromePath, viewport) {
   const userDataDir = join(tmpdir(), `kavinhq-browser-${viewport.name}-${process.pid}`);
   const processHandle = spawn(chromePath, [
     "--headless=new",
-    "--disable-gpu",
+    "--use-angle=swiftshader",
+    ...(["127.0.0.1", "localhost"].includes(new URL(siteBase).hostname) ? ["--enable-unsafe-swiftshader"] : []),
     "--no-first-run",
     "--no-default-browser-check",
     "--remote-allow-origins=*",
@@ -320,11 +358,8 @@ async function verifyViewport(chromePath, viewport) {
     for (const [name, path, heading, selector] of pageChecks) {
       await assertPage(client, name, path, heading, selector);
       if (name === "home") {
-        await client.send("Input.dispatchMouseEvent", { type: "mouseMoved", x: 220, y: 180 });
-        const cursor = await evaluate(client, `({ fine: matchMedia("(pointer: fine)").matches, present: Boolean(document.querySelector(".cursor-dot")) })`);
-        if (!viewport.mobile && (!cursor.fine || !cursor.present)) throw new Error("Desktop custom cursor did not render in fine-pointer mode");
-        if (viewport.mobile && cursor.present) throw new Error("Custom cursor rendered in mobile touch mode");
-        await verifyHomeInteractions(client);
+        if (await evaluate(client, `getComputedStyle(document.body).cursor === "none"`)) throw new Error("The redesigned public site should retain the native cursor");
+        await verifyHomeInteractions(client, viewport);
       }
       if (name === "case-study") await verifyCaseGallery(client, viewport.mobile);
       await capture(client, name, viewport.name);
@@ -338,18 +373,18 @@ async function verifyViewport(chromePath, viewport) {
     await client.send("Page.reload", { ignoreCache: true });
     await waitFor(() => evaluate(client, 'document.readyState === "complete"'), "reduced-motion home");
     await waitFor(() => evaluate(client, 'Boolean(document.querySelector("h1"))'), "reduced-motion hero");
-    const reducedVisible = await evaluate(client, `(() => { const h1 = document.querySelector("h1"); const box = h1?.getBoundingClientRect(); return Boolean(h1 && box.width > 0 && box.height > 0 && getComputedStyle(h1).opacity !== "0"); })()`);
+    const reducedVisible = await evaluate(client, `(() => { const h1 = document.querySelector("h1"); const box = h1?.getBoundingClientRect(); return Boolean(h1 && box.width > 0 && box.height > 0 && getComputedStyle(h1).opacity !== "0" && !document.querySelector('.light-rays canvas')); })()`);
     if (!reducedVisible) throw new Error("Hero content was hidden with reduced motion enabled");
     await capture(client, "home-reduced-motion", viewport.name);
     await client.send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "no-preference" }] });
 
-    await verifyAdmin(client, viewport.name);
+    if (!publicOnly) await verifyAdmin(client, viewport.name);
   } catch (error) {
     verificationError = error;
     throw error;
   } finally {
     let cleanupError;
-    if (client) {
+    if (client && !publicOnly) {
       try {
         const cleanup = await evaluate(client, `(async () => {
           const response = await fetch(${JSON.stringify(`${apiBase}/api/projects`)}, { credentials: "include" });
@@ -369,8 +404,9 @@ async function verifyViewport(chromePath, viewport) {
     client?.close();
     processHandle.kill();
     await sleep(300);
-    const safePrefix = resolve(tmpdir()).toLowerCase();
-    if (resolve(userDataDir).toLowerCase().startsWith(safePrefix)) await rm(userDataDir, { recursive: true, force: true });
+    if (relative(tmpdir(), userDataDir) === `kavinhq-browser-${viewport.name}-${process.pid}`) {
+      await rm(userDataDir, { recursive: true, force: true, maxRetries: 12, retryDelay: 150 });
+    }
     if (cleanupError) {
       if (verificationError) console.error(`CLEANUP FAILED after verification error: ${cleanupError.message}`);
       else throw cleanupError;

@@ -42,7 +42,7 @@ describe("static search and sharing assets", () => {
     "lists %s in the public sitemap",
     async (route) => {
       const sitemap = await readFile(publicFile("sitemap.xml"), "utf8");
-      expect(sitemap).toContain(`<loc>https://kavinhq.com${route}</loc>`);
+      expect(sitemap).toContain(`<loc>https://www.kavinhq.com${route}</loc>`);
     },
   );
 

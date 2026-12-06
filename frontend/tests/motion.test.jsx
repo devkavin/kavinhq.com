@@ -7,6 +7,7 @@ import MagneticButton from "../src/components/motion/MagneticButton";
 import Marquee from "../src/components/motion/Marquee";
 import ScrambleLabel from "../src/components/motion/ScrambleLabel";
 import SpotlightCard from "../src/components/motion/SpotlightCard";
+import { ReducedMotionProvider } from "../src/context/ReducedMotionContext";
 
 function setReducedMotion(matches) {
   window.matchMedia = (query) => ({
@@ -21,16 +22,17 @@ function setReducedMotion(matches) {
 
 test("reduced motion removes the custom cursor and keeps scramble text stable", () => {
   setReducedMotion(true);
-  const { container } = render(<><CustomCursor /><ScrambleLabel text="01 / SELECTED WORK" /></>);
+  const { container } = render(<ReducedMotionProvider><CustomCursor /><ScrambleLabel text="01 / SELECTED WORK" /></ReducedMotionProvider>);
   expect(container.querySelector(".cursor-dot")).not.toBeInTheDocument();
   expect(screen.getByText("01 / SELECTED WORK")).toBeInTheDocument();
 });
 
 test("reduced motion renders every hero line in its final position", () => {
   setReducedMotion(true);
-  const { container } = render(<MemoryRouter><Hero /></MemoryRouter>);
+  const { container } = render(<ReducedMotionProvider><MemoryRouter><Hero /></MemoryRouter></ReducedMotionProvider>);
   const lines = [...container.querySelectorAll(".heading-mask > span")];
-  expect(lines).toHaveLength(3);
+  expect(lines).toHaveLength(2);
+  expect(container.querySelector(".light-rays canvas")).not.toBeInTheDocument();
   expect(lines.every((line) => !line.style.transform || line.style.transform === "none")).toBe(true);
 });
 
@@ -51,6 +53,7 @@ test("marquee duplicates content and hides the repeated copy", () => {
 test("spotlight card records local pointer coordinates", () => {
   render(<SpotlightCard data-testid="spotlight-card">Content</SpotlightCard>);
   const card = screen.getByTestId("spotlight-card");
+  fireEvent.mouseEnter(card);
   fireEvent.mouseMove(card, { clientX: 40, clientY: 25 });
   expect(card.style.getPropertyValue("--mx")).toBe("40px");
   expect(card.style.getPropertyValue("--my")).toBe("25px");

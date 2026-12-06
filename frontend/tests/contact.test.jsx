@@ -8,7 +8,7 @@ import ContactPage from "../src/pages/ContactPage";
 test("contact form updates preview and opens a composed WhatsApp message", () => {
   const open = vi.spyOn(window, "open").mockImplementation(() => null);
   render(<HelmetProvider><MemoryRouter><ContactPage /></MemoryRouter></HelmetProvider>);
-  expect(screen.getByRole("heading", { level: 1 })).toHaveAccessibleName("LET'S BUILD YOURS.");
+  expect(screen.getByRole("heading", { level: 1 })).toHaveAccessibleName("Let’s build yours.");
   fireEvent.submit(screen.getByTestId("contact-form"));
   expect(screen.getByRole("alert")).toHaveTextContent("Tell me your name and a little about the project.");
   fireEvent.change(screen.getByLabelText("Your name"), { target: { value: "Maya" } });

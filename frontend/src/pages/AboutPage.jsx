@@ -15,7 +15,7 @@ const principles = [
 
 export default function AboutPage() {
   return <PageTransition><Seo title="About" description="Meet Kavin, the designer and developer behind KAVINHQ."/><main className="about-page page-shell">
-    <header className="page-hero about-hero"><span className="eyebrow">ABOUT KAVIN</span><h1 aria-label="THE PERSON BEHIND THE PIXELS">THE PERSON BEHIND<br/>THE <span className="text-gradient">PIXELS.</span></h1></header>
+    <header className="page-hero about-hero"><span className="eyebrow">About Kavin</span><h1>The person behind the <span className="text-gradient">pixels.</span></h1></header>
     <section className="about-story"><Reveal className="story-copy"><p className="lead">I help ambitious teams turn a rough idea, an underperforming site, or a complex product into a web experience people understand and remember.</p><p>My work sits between design and engineering. That means decisions stay connected from the first layout through the final deployment. There is no handoff gap, and no detail gets lost between disciplines.</p><p>I care about the quiet parts as much as the visible ones: how fast a page responds, how clearly search engines can read it, and whether the person paying for it truly owns the result.</p></Reveal>
       <Reveal className="terminal-card glass"><div className="terminal-bar"><i/><i/><i/><span>kavin@hq</span></div><div className="terminal-line"><b>$ whoami</b><p>Kavin / web designer and engineer</p></div><div className="terminal-line"><b>$ cat specialties.txt</b><p>direction, interface, frontend, backend, deployment</p></div><div className="terminal-line"><b>$ status</b><p className="terminal-live"><span/> available for the right project</p></div></Reveal>
     </section>

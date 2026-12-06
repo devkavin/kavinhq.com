@@ -1,14 +1,64 @@
-import React from "react";
+import React, { useRef, useState } from "react";
+import { motion, useMotionValueEvent, useScroll } from "framer-motion";
+import { ClipboardList, Code2, PanelsTopLeft, Rocket } from "lucide-react";
+import { Link } from "react-router-dom";
+import useReducedMotion from "../../hooks/useReducedMotionPreference";
 import Reveal from "../motion/Reveal";
-import ScrambleLabel from "../motion/ScrambleLabel";
 
 const steps = [
-  ["01", "Discover", "We define the audience, the decision your site must support, and what success looks like."],
-  ["02", "Design", "I shape the structure, type, rhythm, and interactions into a clear visual direction."],
-  ["03", "Build", "The approved direction becomes a fast, accessible, responsive production build."],
-  ["04", "Launch & Host", "I deploy, test, connect the essentials, and keep the site in good hands."],
+  { id: "discover", title: "Discover", description: "We define who the site is for, what it needs to do, and how we’ll know it works.", outcome: "A clear project brief", Icon: ClipboardList },
+  { id: "design", title: "Design", description: "I turn the brief into a visual direction you can review and refine before development.", outcome: "A design you can review", Icon: PanelsTopLeft },
+  { id: "build", title: "Build", description: "I build and test the approved design on phones and desktops, with performance and accessibility in mind.", outcome: "A working site you can test", Icon: Code2 },
+  { id: "launch", title: "Launch & Host", description: "I deploy the site, connect the essentials, and walk you through access and ongoing care.", outcome: "A live website you own", Icon: Rocket },
 ];
 
 export default function Process() {
-  return <section className="section process-section"><div className="section-heading"><ScrambleLabel text="03 / THE PROCESS"/><h2>Clear steps. No mystery.</h2></div><div className="process-grid">{steps.map(([number, title, text], index) => <Reveal key={number} className="process-step"><article data-testid={`process-step-${index + 1}`}><span>{number}</span><h3>{title}</h3><p>{text}</p></article></Reveal>)}</div></section>;
+  const cards = useRef(null);
+  const reduced = useReducedMotion();
+  const [active, setActive] = useState(0);
+  const { scrollYProgress } = useScroll({ target: cards, offset: ["start 116px", "end 116px"] });
+
+  useMotionValueEvent(scrollYProgress, "change", (progress) => {
+    const stack = cards.current;
+    if (!stack) return;
+    const readingPosition = progress * stack.offsetHeight;
+    const current = Array.from(stack.children).findLastIndex((step) => step.offsetTop <= readingPosition);
+    setActive(Math.max(0, current));
+  });
+
+  return (
+    <section className="studio-process ui-shell ui-section" id="process" aria-labelledby="process-heading">
+      <Reveal className="studio-process-heading">
+        <p className="ui-label">How I work</p>
+        <h2 id="process-heading">Clear steps. No mystery.</h2>
+        <p>You’ll know what you’re reviewing and what happens next.</p>
+      </Reveal>
+      <div className="studio-process-layout">
+        <nav className="process-rail" aria-label="Project stages">
+          <span className="process-rail-track" aria-hidden="true"><motion.span style={reduced ? undefined : { scaleY: scrollYProgress }} /></span>
+          <ol>
+            {steps.map(({ id, title }, index) => (
+              <li key={id} data-reached={index <= active}>
+                <Link to={`#process-${id}`} aria-current={index === active ? "step" : undefined}>{title}</Link>
+              </li>
+            ))}
+          </ol>
+        </nav>
+        <div className="process-cards" ref={cards}>
+          {steps.map(({ id, title, description, outcome, Icon }, index) => (
+            <Reveal key={id} as="div">
+              <article id={`process-${id}`} className="studio-process-card" data-testid={`process-step-${index + 1}`} data-active={!reduced && active === index} tabIndex={-1}>
+                <div>
+                  <h3>{title}</h3>
+                  <p>{description}</p>
+                  <strong>{outcome}</strong>
+                </div>
+                <div className="process-graphic" aria-hidden="true"><Icon size={54} strokeWidth={1.25} /></div>
+              </article>
+            </Reveal>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
 }

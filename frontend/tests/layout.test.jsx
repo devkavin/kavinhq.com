@@ -24,6 +24,6 @@ test("seo writes title, description, canonical URL and open graph URL", async ()
   render(<HelmetProvider><MemoryRouter initialEntries={["/portfolio/apexmetrics"]}><Seo title="Portfolio" description="Selected KAVINHQ work." /></MemoryRouter></HelmetProvider>);
   await waitFor(() => expect(document.title).toBe("Portfolio | KAVINHQ"));
   expect(document.querySelector('meta[name="description"]')).toHaveAttribute("content", "Selected KAVINHQ work.");
-  expect(document.querySelector('link[rel="canonical"]')).toHaveAttribute("href", "http://localhost:3000/portfolio/apexmetrics");
-  expect(document.querySelector('meta[property="og:url"]')).toHaveAttribute("content", "http://localhost:3000/portfolio/apexmetrics");
+  expect(document.querySelector('link[rel="canonical"]')).toHaveAttribute("href", "https://www.kavinhq.com/portfolio/apexmetrics");
+  expect(document.querySelector('meta[property="og:url"]')).toHaveAttribute("content", "https://www.kavinhq.com/portfolio/apexmetrics");
 });
