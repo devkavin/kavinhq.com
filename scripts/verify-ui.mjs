@@ -202,9 +202,8 @@ async function verifyHomeInteractions(client, viewport) {
     const ownership = [...document.querySelectorAll(".faq-item button")].find((item) => item.textContent.includes("Will I own the website?"));
     ownership?.click();
     return {
-      toolNames: [...(tools?.querySelectorAll("li") || [])].map((item) => item.textContent),
+      toolNames: [...tools.querySelectorAll('.tool-run:not([aria-hidden]) li')].map((item) => item.textContent),
       toolControls: tools?.querySelectorAll("button").length,
-      toolControlsAtRest: [...(tools?.querySelectorAll("button") || [])].every((button) => getComputedStyle(button).opacity === "0"),
       hasFadedTools: getComputedStyle(tools.querySelector(".tool-list")).maskImage.includes("linear-gradient"),
       toolsAreUnboxed: getComputedStyle(tools.querySelector(".tool-list li")).borderTopWidth === "0px",
       toolPaths: tools?.querySelectorAll(".tool-route-fill").length,
@@ -214,7 +213,7 @@ async function verifyHomeInteractions(client, viewport) {
       hasServiceDiagrams: document.querySelectorAll(".studio-service-card .diagram-signal").length === 8,
     };
   })()`);
-  if (state.toolNames.length !== 8 || new Set(state.toolNames).size !== 8 || state.toolControls !== 2 || !state.toolControlsAtRest || !state.hasFadedTools || !state.toolsAreUnboxed || state.toolPaths !== 1 || !state.hasLocation || !state.hasContactLink) throw new Error(`Hero or tools verification failed: ${JSON.stringify(state)}`);
+  if (state.toolNames.length !== 16 || new Set(state.toolNames).size !== 16 || state.toolControls !== 0 || !state.hasFadedTools || !state.toolsAreUnboxed || state.toolPaths !== 1 || !state.hasLocation || !state.hasContactLink) throw new Error(`Hero or tools verification failed: ${JSON.stringify(state)}`);
   if (state.serviceLinks !== 8 || !state.hasServiceDiagrams) throw new Error("Services are missing linked diagrams");
   await waitFor(() => evaluate(client, `document.querySelector('#faq-question-4')?.getAttribute('aria-expanded') === 'true'`), "FAQ changes answers");
 
@@ -228,13 +227,24 @@ async function verifyHomeInteractions(client, viewport) {
   await waitFor(() => evaluate(client, `${fill} > 0.98`), "the single tools path fills to its right endpoint");
   await evaluate(client, `window.scrollTo({top: 0, behavior: 'instant'})`);
   await waitFor(() => evaluate(client, `${fill} < 0.85`), "the tools path retracts when scrolling back");
-  await click(client, '[aria-label="Next tools"]');
-  await waitFor(() => evaluate(client, `(() => {
-    const tools = document.querySelector('.tool-list');
-    return Math.abs(tools.scrollLeft - (tools.children[1].offsetLeft - tools.children[0].offsetLeft)) < 2;
-  })()`), "the tools carousel settles on its next item");
-  await click(client, '[aria-label="Previous tools"]');
-  await waitFor(() => evaluate(client, `document.querySelector('.tool-list').scrollLeft < 2`), "the tools carousel returns to its first item");
+  const toolsTrack = `document.querySelector('.tool-list')`;
+  await evaluate(client, `${toolsTrack}.scrollIntoView({block: 'center', behavior: 'instant'})`);
+  const scrollStart = await evaluate(client, `${toolsTrack}.scrollLeft`);
+  await waitFor(() => evaluate(client, `${toolsTrack}.scrollLeft > ${scrollStart} + 8`), "the tools carousel advances automatically");
+  const toolsFocused = await evaluate(client, `(() => {
+    const track = ${toolsTrack};
+    track.focus({preventScroll: true});
+    return document.activeElement === track;
+  })()`);
+  if (!toolsFocused) throw new Error("The tools carousel could not receive keyboard focus");
+  await sleep(75);
+  const scrollAtFocus = await evaluate(client, `${toolsTrack}.scrollLeft`);
+  await sleep(250);
+  const scrollAfterFocus = await evaluate(client, `${toolsTrack}.scrollLeft`);
+  if (Math.abs(scrollAfterFocus - scrollAtFocus) > 1) throw new Error(`The tools carousel keeps scrolling after focus (${scrollAtFocus} to ${scrollAfterFocus})`);
+  await client.send("Input.dispatchKeyEvent", { type: "rawKeyDown", key: "ArrowRight", code: "ArrowRight", windowsVirtualKeyCode: 39 });
+  await client.send("Input.dispatchKeyEvent", { type: "keyUp", key: "ArrowRight", code: "ArrowRight", windowsVirtualKeyCode: 39 });
+  await waitFor(() => evaluate(client, `${toolsTrack}.scrollLeft > ${scrollAtFocus} + 8`), "the focused tools carousel scrolls with the keyboard");
 
   const multipleProjects = await evaluate(client, `Boolean(document.querySelector('[aria-label="Next project"]'))`);
   if (multipleProjects) {
@@ -383,6 +393,7 @@ async function verifyViewport(chromePath, viewport) {
     await client.send("Page.enable");
     await client.send("Runtime.enable");
     await client.send("Network.enable");
+    await client.send("Emulation.setFocusEmulationEnabled", { enabled: true });
     await client.send("Emulation.setDeviceMetricsOverride", {
       width: viewport.width,
       height: viewport.height,
@@ -412,6 +423,8 @@ async function verifyViewport(chromePath, viewport) {
     await waitFor(() => evaluate(client, 'Boolean(document.querySelector("h1"))'), "reduced-motion hero");
     const reducedVisible = await evaluate(client, `(() => { const h1 = document.querySelector("h1"); const box = h1?.getBoundingClientRect(); const path = document.querySelector('.tool-route-fill'); return Boolean(h1 && box.width > 0 && box.height > 0 && getComputedStyle(h1).opacity !== "0" && document.querySelectorAll('.hero-examples figure').length === 2 && path && getComputedStyle(path).strokeDasharray === 'none'); })()`);
     if (!reducedVisible) throw new Error("The hero and full tools path should be visible with reduced motion enabled");
+    const reducedTools = await evaluate(client, `document.querySelectorAll('.tool-list .tool-run').length === 1 && document.querySelector('.tool-list').scrollLeft === 0`);
+    if (!reducedTools) throw new Error("The tools carousel should show one stationary list with reduced motion enabled");
     await capture(client, "home-reduced-motion", viewport.name);
     await client.send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "no-preference" }] });
 

@@ -45,15 +45,15 @@ test("magnetic wrapper preserves keyboard button activation", () => {
   expect(activated).toBe(true);
 });
 
-test("the tools strip exposes one scroll path and carousel controls without playback", () => {
+test("the tools strip exposes the expanded stack once with no arrow buttons", () => {
   const { container } = render(<ToolsStrip />);
   const strip = within(screen.getByRole("region", { name: "Tools I work with" }));
-  expect(strip.getByRole("button", { name: "Previous tools" })).toBeInTheDocument();
-  expect(strip.getByRole("button", { name: "Next tools" })).toBeInTheDocument();
-  expect(strip.queryByRole("button", { name: /play|pause/i })).not.toBeInTheDocument();
+  expect(strip.queryAllByRole("button")).toHaveLength(0);
   expect(container.querySelectorAll(".tool-route-fill")).toHaveLength(1);
-  expect(strip.getAllByRole("listitem")).toHaveLength(8);
-  expect(strip.getAllByText("React")).toHaveLength(1);
+  expect(strip.getAllByRole("listitem")).toHaveLength(16);
+  expect(strip.getByRole("list", { name: "Technology stack" })).toHaveTextContent("MySQL");
+  expect(strip.getByRole("list", { name: "Technology stack" })).toHaveTextContent("Figma");
+  expect(container.querySelector(".tool-run[aria-hidden='true']")).toHaveTextContent("React");
 });
 
 test("spotlight card records local pointer coordinates", () => {

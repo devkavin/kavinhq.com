@@ -97,49 +97,37 @@
 .tool-route-fill { stroke: var(--accent); stroke-width: 2; stroke-linecap: round; }
 .tool-heading-route circle { fill: var(--paper); stroke: var(--accent); }
 .tool-carousel {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  align-items: center;
-  gap: .25rem;
   width: min(100%, 66rem);
   margin: .75rem auto 0;
 }
-.tool-carousel button.ui-icon-button {
-  border-color: transparent;
-  background: transparent;
-  color: var(--muted);
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity .18s, color .18s;
-}
-.tool-carousel:is(:hover, :focus-within) .ui-icon-button { opacity: 1; pointer-events: auto; }
-.tool-carousel:is(:hover, :focus-within) .ui-icon-button[aria-disabled="true"] { opacity: .4; }
-.tool-carousel .ui-icon-button:is(:hover, :focus-visible):not([aria-disabled="true"]) { color: var(--accent); border-color: transparent; background: transparent; }
 .tool-carousel:has(.tool-list:focus-visible) { outline: 2px solid var(--accent); outline-offset: 4px; border-radius: 8px; }
 .tool-carousel .tool-list:focus-visible { outline: none; }
 .tool-list {
   --edge-fade: clamp(1.375rem, 5.5vw, 4.25rem);
+  --tool-gap: clamp(1.35rem, 3.15vw, 2.85rem);
   --tools-inset: clamp(.7rem, 2.5vw, 2rem);
-  position: relative;
   display: flex;
   align-items: center;
-  gap: clamp(1.35rem, 3.15vw, 2.85rem);
-  min-width: 0;
-  margin: 0;
+  gap: var(--tool-gap);
   padding: .55rem var(--tools-inset);
   overflow-x: auto;
   overscroll-behavior-inline: contain;
-  scroll-padding-inline: var(--tools-inset);
-  scroll-snap-type: x mandatory;
+  scroll-behavior: auto;
   scrollbar-width: none;
-  list-style: none;
   color: var(--progress-muted);
   mask-image: linear-gradient(to right, transparent, #000 var(--edge-fade), #000 calc(100% - var(--edge-fade)), transparent);
 }
-.tool-list li { flex: none; scroll-snap-align: start; font: 500 clamp(1rem, 1.8vw, 1.4rem)/1.3 var(--sans); white-space: nowrap; }
+.tool-run {
+  display: flex;
+  flex: none;
+  gap: var(--tool-gap);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.tool-run li { font: 500 clamp(1rem, 1.8vw, 1.4rem)/1.3 var(--sans); white-space: nowrap; }
 @media (forced-colors: active) {
   .tool-list { mask-image: none; }
-  .tool-carousel button.ui-icon-button { opacity: 1; pointer-events: auto; }
 }
 
 .studio-intro {

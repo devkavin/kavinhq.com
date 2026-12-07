@@ -1,9 +1,12 @@
-import React, { useLayoutEffect, useRef, useState } from "react";
+import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { motion, useScroll } from "framer-motion";
-import { ArrowLeft, ArrowRight } from "lucide-react";
 import useReducedMotion from "../../hooks/useReducedMotionPreference";
 
-const tools = ["React", "TypeScript", "Tailwind CSS", "FastAPI", "Node.js", "PostgreSQL", "Docker", "Coolify"];
+const tools = [
+  "Figma", "React", "Next.js", "TypeScript", "Tailwind CSS", "Vite", "Framer Motion", "Node.js",
+  "Python", "FastAPI", "PostgreSQL", "MySQL", "SQLAlchemy", "Nginx", "Docker", "Coolify",
+];
+const pixelsPerSecond = 28;
 
 function ToolsHeading() {
   const target = useRef(null);
@@ -46,56 +49,84 @@ function ToolsHeading() {
 export default function ToolsStrip() {
   const track = useRef(null);
   const reduced = useReducedMotion();
-  const [edges, setEdges] = useState({ start: true, end: false });
+  const [hovered, setHovered] = useState(false);
+  const [stopped, setStopped] = useState(false);
 
-  const readEdges = () => {
+  useEffect(() => {
+    if (reduced || hovered || stopped) return;
+
     const element = track.current;
-    if (!element) return;
-    const start = element.scrollLeft < 2;
-    const end = element.scrollWidth - element.clientWidth - element.scrollLeft < 2;
-    setEdges((previous) => previous.start === start && previous.end === end ? previous : { start, end });
-  };
+    const [original, repeat] = element.children;
+    let cycleWidth = 0;
+    let frame;
+    let previousTime;
+    let position;
 
-  useLayoutEffect(() => {
-    const observer = new ResizeObserver(readEdges);
-    observer.observe(track.current);
-    readEdges();
-    return () => observer.disconnect();
-  }, []);
+    const measure = () => {
+      cycleWidth = repeat.getBoundingClientRect().left - original.getBoundingClientRect().left;
+    };
 
-  const move = (direction) => {
-    const element = track.current;
-    const start = element.firstElementChild.offsetLeft;
-    const end = Math.max(0, element.scrollWidth - element.clientWidth);
-    const positions = Array.from(element.children, (item) => Math.min(end, item.offsetLeft - start));
-    const left = direction < 0
-      ? positions.findLast((position) => position < element.scrollLeft - 2) ?? 0
-      : positions.find((position) => position > element.scrollLeft + 2) ?? end;
-    element.scrollTo({ left, behavior: reduced ? "instant" : "smooth" });
-  };
+    const advance = (time) => {
+      if (previousTime !== undefined && cycleWidth > 0) {
+        const elapsed = Math.min(time - previousTime, 64) / 1000;
+        position = (position + elapsed * pixelsPerSecond) % cycleWidth;
+        element.scrollLeft = position;
+      }
+      previousTime = time;
+      frame = requestAnimationFrame(advance);
+    };
+
+    const resize = new ResizeObserver(measure);
+    measure();
+    resize.observe(original);
+    resize.observe(element);
+
+    const visibility = new IntersectionObserver(([entry]) => {
+      cancelAnimationFrame(frame);
+      if (entry.isIntersecting) {
+        previousTime = undefined;
+        position = element.scrollLeft;
+        frame = requestAnimationFrame(advance);
+      }
+    });
+    visibility.observe(element);
+
+    return () => {
+      cancelAnimationFrame(frame);
+      resize.disconnect();
+      visibility.disconnect();
+    };
+  }, [hovered, reduced, stopped]);
 
   return (
     <section className="tool-strip ui-shell" aria-labelledby="tool-strip-heading">
       <ToolsHeading />
+      <p id="tool-carousel-instructions" className="sr-only">
+        {reduced ? "Use the arrow keys to browse the tools." : "Focusing or touching the row stops automatic scrolling. Use the arrow keys to browse the tools."}
+      </p>
       <div className="tool-carousel">
-        <button className="ui-icon-button" type="button" aria-label="Previous tools" aria-disabled={edges.start} onClick={() => move(-1)}><ArrowLeft size={17} aria-hidden="true" /></button>
-        <ul
+        <div
           className="tool-list"
-          role="list"
-          aria-label="Technology stack"
+          role="group"
+          aria-label="Tools carousel"
+          aria-describedby="tool-carousel-instructions"
           tabIndex={0}
           ref={track}
           data-lenis-prevent-horizontal
-          onScroll={readEdges}
-          onKeyDown={(event) => {
-            if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
-            event.preventDefault();
-            move(event.key === "ArrowLeft" ? -1 : 1);
-          }}
+          onPointerEnter={(event) => setHovered(event.pointerType === "mouse")}
+          onPointerLeave={() => setHovered(false)}
+          onPointerDown={() => setStopped(true)}
+          onFocus={() => setStopped(true)}
         >
-          {tools.map((tool) => <li key={tool}>{tool}</li>)}
-        </ul>
-        <button className="ui-icon-button" type="button" aria-label="Next tools" aria-disabled={edges.end} onClick={() => move(1)}><ArrowRight size={17} aria-hidden="true" /></button>
+          <ul className="tool-run" role="list" aria-label="Technology stack">
+            {tools.map((tool) => <li key={tool}>{tool}</li>)}
+          </ul>
+          {!reduced && (
+            <ul className="tool-run" aria-hidden="true">
+              {tools.map((tool) => <li key={tool}>{tool}</li>)}
+            </ul>
+          )}
+        </div>
       </div>
     </section>
   );
