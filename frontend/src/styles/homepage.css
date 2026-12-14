@@ -281,6 +281,41 @@
 .service-diagram rect, .service-diagram circle { fill: #f4f8f9; }
 .diagram-connector { stroke: #84939d; }
 .diagram-accent { stroke: var(--accent); }
+.diagram-action {
+  stroke: var(--diagram-ink, currentColor);
+  transform-box: fill-box;
+  transform-origin: center;
+  transform: translate(
+    calc(var(--diagram-progress, 0) * var(--diagram-x, 0px)),
+    calc(var(--diagram-progress, 0) * var(--diagram-y, 0px))
+  ) scale(
+    calc(1 + var(--diagram-progress, 0) * var(--diagram-scale-x, 0)),
+    calc(1 + var(--diagram-progress, 0) * var(--diagram-scale-y, 0))
+  );
+  transition: transform .32s var(--ease-out), stroke .18s ease, fill .18s ease;
+  transition-delay: var(--diagram-delay, 0s);
+}
+.diagram-action.diagram-accent { stroke: var(--accent); }
+.service-diagram :is(rect.diagram-fill, circle.diagram-fill, .diagram-fill rect) { fill: var(--diagram-wash, #f4f8f9); }
+.diagram-fill rect { transition: fill .18s ease; transition-delay: var(--diagram-delay, 0s); }
+.diagram-lift { --diagram-y: -4px; }
+.diagram-nudge { --diagram-x: 4px; }
+.diagram-pop { --diagram-scale-x: .19; --diagram-scale-y: .19; }
+.diagram-meter { --diagram-scale-y: .42; transform-origin: center bottom; }
+[data-diagram-step="2"] { --diagram-delay: .065s; }
+[data-diagram-step="3"] { --diagram-delay: .13s; }
+.studio-service-card:is(:focus-within, :active) {
+  --diagram-progress: 1;
+  --diagram-ink: var(--accent);
+  --diagram-wash: var(--accent-soft);
+}
+@media (hover: hover) {
+  .studio-service-card:hover {
+    --diagram-progress: 1;
+    --diagram-ink: var(--accent);
+    --diagram-wash: var(--accent-soft);
+  }
+}
 .service-detail .service-diagram { margin: .65rem auto; }
 
 .studio-process {
@@ -440,6 +475,7 @@
   .process-graphic svg { max-width: 1.65rem; max-height: 1.65rem; }
 }
 @media (prefers-reduced-motion: reduce) {
+  .diagram-action { transform: none; }
   .work-slide { transform: none; transition: none; }
   .work-slide[data-current="true"] > a::after { animation: none; box-shadow: none; }
   .feature-sticky, .process-rail { position: static; }

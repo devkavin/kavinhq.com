@@ -298,6 +298,37 @@ async function verifyHomeInteractions(client, viewport) {
   await navigate(client, "/");
 }
 
+async function verifyServiceMotion(client, viewport, reduced) {
+  const card = `document.querySelector('a[href="/services#custom-apps"]')`;
+  const part = `${card}.querySelector('.diagram-action')`;
+  const hasMotion = await evaluate(client, `[...document.querySelectorAll('.studio-service-card[href*="/services#"]')].every((link) => link.querySelector('.diagram-action'))`);
+  if (!hasMotion) throw new Error("A service card is missing its illustration interaction");
+
+  const resting = await evaluate(client, `getComputedStyle(${part}).transform`);
+  await evaluate(client, `${card}.scrollIntoView({block: 'center', behavior: 'instant'});${card}.focus({preventScroll: true});`);
+  await waitFor(() => evaluate(client, `getComputedStyle(${part}).stroke === 'rgb(8, 122, 118)'`), "the service illustration highlights on keyboard focus");
+  const changed = `getComputedStyle(${part}).transform !== ${JSON.stringify(resting)}`;
+  if (reduced) {
+    if (await evaluate(client, changed)) throw new Error("The service illustration moves with reduced motion enabled");
+  } else {
+    await waitFor(() => evaluate(client, changed), "the service illustration moves on keyboard focus");
+  }
+  await evaluate(client, `${card}.blur()`);
+  await waitFor(() => evaluate(client, `!(${changed}) && getComputedStyle(${part}).stroke !== 'rgb(8, 122, 118)'`), "the illustration returns to rest after focus leaves");
+
+  if (!reduced && !viewport.mobile) {
+    const point = await evaluate(client, `(() => {
+      const box = ${card}.getBoundingClientRect();
+      return {x: box.x + box.width / 2, y: box.y + box.height / 2};
+    })()`);
+    await client.send("Input.dispatchMouseEvent", {type: "mouseMoved", ...point});
+    await waitFor(() => evaluate(client, `(${changed}) && getComputedStyle(${part}).stroke === 'rgb(8, 122, 118)'`), "the service illustration reacts to pointer hover");
+    await capture(client, "service-interaction", viewport.name);
+    await client.send("Input.dispatchMouseEvent", {type: "mouseMoved", x: 0, y: 0});
+  }
+  await evaluate(client, "window.scrollTo({top: 0, behavior: 'instant'})");
+}
+
 async function verifyClosingAction(client, viewport, reduced) {
   const link = `document.querySelector('.contact-cta[href="/contact"]')`;
   const arrowStyle = `getComputedStyle(document.querySelector('.contact-cta-arrow[aria-hidden="true"]'))`;
@@ -477,6 +508,7 @@ async function verifyViewport(chromePath, viewport) {
       if (name === "home") {
         if (await evaluate(client, `getComputedStyle(document.body).cursor === "none"`)) throw new Error("The redesigned public site should retain the native cursor");
         await verifyHomeInteractions(client, viewport);
+        await verifyServiceMotion(client, viewport, false);
         await verifyClosingAction(client, viewport, false);
       }
       if (name === "case-study") await verifyCaseGallery(client, viewport.mobile);
@@ -493,6 +525,7 @@ async function verifyViewport(chromePath, viewport) {
     if (!reducedVisible) throw new Error("The hero and full tools path should be visible with reduced motion enabled");
     const reducedTools = await evaluate(client, `document.querySelectorAll('.tool-list .tool-run').length === 1 && document.querySelector('.tool-list').scrollLeft === 0`);
     if (!reducedTools) throw new Error("The tools carousel should show one stationary list with reduced motion enabled");
+    await verifyServiceMotion(client, viewport, true);
     await verifyClosingAction(client, viewport, true);
     await capture(client, "home-reduced-motion", viewport.name);
     await client.send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "no-preference" }] });
