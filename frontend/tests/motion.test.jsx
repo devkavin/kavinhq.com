@@ -27,14 +27,11 @@ test("reduced motion removes the custom cursor and keeps scramble text stable", 
   expect(screen.getByText("01 / SELECTED WORK")).toBeInTheDocument();
 });
 
-test("reduced motion renders every hero line in its final position", () => {
+test("reduced motion shows the hero heading and primary action immediately", () => {
   setReducedMotion(true);
-  const { container } = render(<ReducedMotionProvider><MemoryRouter><Hero /></MemoryRouter></ReducedMotionProvider>);
-  const lines = [...container.querySelectorAll(".heading-mask > span")];
-  expect(lines).toHaveLength(2);
-  expect(screen.getByRole("complementary", { name: "Examples of my work" })).toBeInTheDocument();
-  expect(screen.getByText("Colombo, Sri Lanka")).toBeInTheDocument();
-  expect(lines.every((line) => !line.style.transform || line.style.transform === "none")).toBe(true);
+  render(<ReducedMotionProvider><MemoryRouter><Hero /></MemoryRouter></ReducedMotionProvider>);
+  expect(screen.getByRole("heading", { name: "Bring in customers. Simplify daily work." })).toBeVisible();
+  expect(screen.getByRole("link", { name: "Discuss your project" })).toBeVisible();
 });
 
 test("magnetic wrapper preserves keyboard button activation", () => {

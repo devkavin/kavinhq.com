@@ -1,5 +1,5 @@
-import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { motion, useScroll } from "framer-motion";
+import React, { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
+import { motion, useScroll, useTransform } from "framer-motion";
 import useReducedMotion from "../../hooks/useReducedMotionPreference";
 
 const tools = [
@@ -12,7 +12,10 @@ function ToolsHeading() {
   const target = useRef(null);
   const [width, setWidth] = useState(320);
   const reduced = useReducedMotion();
+  const gradient = useId();
   const { scrollYProgress } = useScroll({ target, offset: ["start 94%", "start 48%"] });
+  const tipOffset = useTransform(scrollYProgress, [0, 1], [0, -1]);
+  const tipOpacity = useTransform(scrollYProgress, [0, 0.025, 0.975, 1], [0, 1, 1, 0]);
 
   useLayoutEffect(() => {
     const element = target.current;
@@ -33,11 +36,21 @@ function ToolsHeading() {
   return (
     <div className="tool-strip-heading" ref={target}>
       <svg className="tool-heading-route" viewBox={`0 0 ${width} 44`} aria-hidden="true" focusable="false">
+        <defs>
+          <linearGradient id={gradient} x1="0%" x2="100%">
+            <stop offset="0%" stopColor="var(--accent)" />
+            <stop offset="70%" stopColor="#168e87" />
+            <stop offset="100%" stopColor="var(--accent)" />
+          </linearGradient>
+        </defs>
         <path className="tool-route-dots" d={route} />
         {reduced ? (
           <path className="tool-route-fill" d={route} />
         ) : (
-          <motion.path className="tool-route-fill" d={route} style={{ pathLength: scrollYProgress }} />
+          <>
+            <motion.path className="tool-route-fill" d={route} stroke={`url(#${gradient})`} style={{ pathLength: scrollYProgress }} />
+            <motion.path className="tool-route-tip" d={route} pathLength="1" strokeDasharray="0.001 1" style={{ strokeDashoffset: tipOffset, opacity: tipOpacity }} />
+          </>
         )}
         <circle cx="5" cy="32" r="3" /><circle cx={width - 5} cy="32" r="3" />
       </svg>
@@ -112,7 +125,6 @@ export default function ToolsStrip() {
           aria-describedby="tool-carousel-instructions"
           tabIndex={0}
           ref={track}
-          data-lenis-prevent-horizontal
           onPointerEnter={(event) => setHovered(event.pointerType === "mouse")}
           onPointerLeave={() => setHovered(false)}
           onPointerDown={() => setStopped(true)}

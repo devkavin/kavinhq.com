@@ -1,5 +1,5 @@
 import React, { useRef, useState } from "react";
-import { motion, useMotionValueEvent, useScroll } from "framer-motion";
+import { useMotionValueEvent, useScroll } from "framer-motion";
 import { ClipboardList, Code2, PanelsTopLeft, Rocket } from "lucide-react";
 import { Link } from "react-router-dom";
 import useReducedMotion from "../../hooks/useReducedMotionPreference";
@@ -35,10 +35,9 @@ export default function Process() {
       </Reveal>
       <div className="studio-process-layout">
         <nav className="process-rail" aria-label="Project stages">
-          <span className="process-rail-track" aria-hidden="true"><motion.span style={reduced ? undefined : { scaleY: scrollYProgress }} /></span>
           <ol>
             {steps.map(({ id, title }, index) => (
-              <li key={id} data-reached={index <= active}>
+              <li key={id}>
                 <Link to={`#process-${id}`} aria-current={index === active ? "step" : undefined}>{title}</Link>
               </li>
             ))}

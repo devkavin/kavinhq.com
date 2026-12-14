@@ -17,7 +17,7 @@ test("home page presents the complete project path", async () => {
   expect(screen.getByRole("heading", { level: 1 })).toHaveAccessibleName("Bring in customers. Simplify daily work.");
   expect(screen.getByRole("link", { name: "Discuss your project" })).toHaveAttribute("href", "/contact");
   const workExamples = within(screen.getByRole("complementary", { name: "Examples of my work" }));
-  expect(workExamples.getByRole("img", { name: "The Cake Studio website" })).toBeInTheDocument();
+  expect(workExamples.getByRole("img", { name: "The Cake Studio website" })).toHaveAttribute("srcset", expect.stringContaining(" 440w"));
   expect(workExamples.getByRole("img", { name: "Pennywise finance app" })).toBeInTheDocument();
   expect(screen.getByTestId("hero-cta-portfolio")).toHaveAttribute("href", "/portfolio");
   expect(screen.getAllByTestId(/service-card-/)).toHaveLength(8);
@@ -45,6 +45,11 @@ test("featured work changes the displayed case study with next and previous cont
   expect(within(carousel).getByText("2 / 2")).toBeInTheDocument();
   fireEvent.click(previous);
   expect(within(carousel).getByText("1 / 2")).toBeInTheDocument();
+  const slides = within(carousel).getByRole("list", { name: "Project slides" });
+  fireEvent.keyDown(slides, { key: "End" });
+  expect(within(carousel).getByRole("link", { name: "View case study" })).toHaveAttribute("href", "/portfolio/vanguard");
+  fireEvent.keyDown(slides, { key: "Home" });
+  expect(within(carousel).getByRole("link", { name: "View case study" })).toHaveAttribute("href", "/portfolio/apexmetrics");
 });
 
 test("FAQ opens the requested answer and closes the previous answer", async () => {

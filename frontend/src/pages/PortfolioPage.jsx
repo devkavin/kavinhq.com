@@ -34,7 +34,7 @@ export default function PortfolioPage() {
             return (
               <button key={category} type="button" className={selected ? "active" : ""} aria-pressed={selected} onClick={() => setFilter(category)} data-testid={`portfolio-filter-${testId(category)}`}>
                 {category}
-                {selected && !reduced && <motion.span aria-hidden="true" layoutId="filter-pill" />}
+                {selected && !reduced && <motion.span aria-hidden="true" layoutId="filter-pill" transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }} />}
               </button>
             );
           })}

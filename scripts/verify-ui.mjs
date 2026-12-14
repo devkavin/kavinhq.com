@@ -207,13 +207,17 @@ async function verifyHomeInteractions(client, viewport) {
       hasFadedTools: getComputedStyle(tools.querySelector(".tool-list")).maskImage.includes("linear-gradient"),
       toolsAreUnboxed: getComputedStyle(tools.querySelector(".tool-list li")).borderTopWidth === "0px",
       toolPaths: tools?.querySelectorAll(".tool-route-fill").length,
+      toolTips: tools?.querySelectorAll(".tool-route-tip").length,
+      hasOtherMovingLines: Boolean(document.querySelector(".ui-route-fill, .process-rail-track > span, .scroll-progress")),
+      optimizedHero: [...document.querySelectorAll(".hero-examples img")].every((image) => image.currentSrc.endsWith(".webp")),
       hasLocation: document.querySelector('.hero-location')?.textContent.includes('Colombo, Sri Lanka'),
       hasContactLink: document.querySelector('[data-testid="hero-cta-contact"]')?.getAttribute('href') === '/contact',
       serviceLinks: document.querySelectorAll(".studio-service-card[href*='/services#']").length,
-      hasServiceDiagrams: document.querySelectorAll(".studio-service-card .diagram-signal").length === 8,
+      hasServiceDiagrams: document.querySelectorAll(".studio-service-card .diagram-connector").length === 8,
     };
   })()`);
   if (state.toolNames.length !== 16 || new Set(state.toolNames).size !== 16 || state.toolControls !== 0 || !state.hasFadedTools || !state.toolsAreUnboxed || state.toolPaths !== 1 || !state.hasLocation || !state.hasContactLink) throw new Error(`Hero or tools verification failed: ${JSON.stringify(state)}`);
+  if (state.toolTips !== 1 || state.hasOtherMovingLines || !state.optimizedHero) throw new Error(`Motion or preview optimization verification failed: ${JSON.stringify(state)}`);
   if (state.serviceLinks !== 8 || !state.hasServiceDiagrams) throw new Error("Services are missing linked diagrams");
   await waitFor(() => evaluate(client, `document.querySelector('#faq-question-4')?.getAttribute('aria-expanded') === 'true'`), "FAQ changes answers");
 
@@ -263,7 +267,15 @@ async function verifyHomeInteractions(client, viewport) {
   await click(client, '.hero-scroll-link');
   await waitFor(() => evaluate(client, `document.activeElement?.id === 'selected-work'`), "the hero jump moves keyboard focus");
   await waitFor(() => evaluate(client, `Math.abs(document.querySelector('#selected-work').getBoundingClientRect().top - 100) < 10`), "selected work clears the masthead");
-  await waitFor(() => evaluate(client, `Number(getComputedStyle(document.querySelector('.studio-intro-copy .scroll-word:last-child')).getPropertyValue('--word-color')) > 90`), "intro text reaches its final color on scroll");
+  if (multipleProjects) {
+    await waitFor(() => evaluate(client, `(() => {
+      const preview = document.querySelector('.work-slide[data-current="true"] img');
+      return preview?.complete && preview.naturalWidth > 0;
+    })()`), "the selected project preview loads");
+    await evaluate(client, "document.querySelector('#selected-work').blur()");
+    await capture(client, "selected-work", viewport.name);
+  }
+  await waitFor(() => evaluate(client, `getComputedStyle(document.querySelector('.studio-intro-copy span')).color === 'rgb(8, 122, 118)'`), "intro text uses its accent color");
 
   const sticky = await evaluate(client, `(() => {
     const preview = document.querySelector('.feature-sticky');
@@ -292,6 +304,23 @@ async function verifyCaseGallery(client, mobile) {
   if (state.display !== "grid" || state.widths.length < 2) throw new Error(`Case gallery verification failed: ${JSON.stringify(state)}`);
   if (mobile && Math.abs(state.widths[0] - state.widths[1]) > 2) throw new Error(`Mobile gallery did not collapse evenly: ${JSON.stringify(state.widths)}`);
   if (!mobile && state.widths[0] <= state.widths[1]) throw new Error(`Desktop gallery did not keep the 7/5 layout: ${JSON.stringify(state.widths)}`);
+
+  const coverSupportsAvif = await evaluate(client, `Boolean(document.querySelector('.case-cover source[type="image/avif"]'))`);
+  if (coverSupportsAvif) {
+    await waitFor(() => evaluate(client, `(() => {
+      const cover = document.querySelector('.case-cover img');
+      return cover?.complete && cover.naturalWidth > 0 && cover.currentSrc.endsWith('.avif');
+    })()`), "the case-study cover loads its responsive AVIF");
+  }
+  const optimizedDetails = await evaluate(client, `[...document.querySelectorAll('.case-gallery img')].filter((image) => image.srcset.includes('.webp')).map((image) => image.alt)`);
+  for (const alt of optimizedDetails) {
+    await evaluate(client, `[...document.querySelectorAll('.case-gallery img')].find((image) => image.alt === ${JSON.stringify(alt)}).scrollIntoView({block: 'center', behavior: 'instant'})`);
+    await waitFor(() => evaluate(client, `(() => {
+      const image = [...document.querySelectorAll('.case-gallery img')].find((item) => item.alt === ${JSON.stringify(alt)});
+      return image?.complete && image.naturalWidth > 0 && /\\.(avif|webp)$/.test(image.currentSrc);
+    })()`), "the case gallery loads a modern image variant");
+  }
+  if (optimizedDetails.length) await evaluate(client, "window.scrollTo({top: 0, behavior: 'instant'})");
 }
 
 async function verifyContactPreview(client) {

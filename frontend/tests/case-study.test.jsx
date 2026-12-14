@@ -26,6 +26,25 @@ test("missing case study renders an elegant not found state", async () => {
   await waitFor(() => expect(screen.getByText("PROJECT NOT FOUND")).toBeInTheDocument());
 });
 
+test("case studies select responsive image variants for bundled screenshots", async () => {
+  const project = {
+    ...projectList[0],
+    image_url: "https://www.kavinhq.com/project-media/cake-studio-cover.png",
+    gallery: ["/project-media/cake-studio-home.png", "https://example.test/project-media/cake-studio-home.png"],
+  };
+  vi.stubGlobal("fetch", vi.fn((url) => Promise.resolve(new Response(JSON.stringify(String(url).endsWith("/apexmetrics") ? project : [project])))));
+  render(<HelmetProvider><MemoryRouter initialEntries={["/portfolio/apexmetrics"]}><Routes><Route path="/portfolio/:slug" element={<CaseStudyPage />} /></Routes></MemoryRouter></HelmetProvider>);
+
+  const cover = await screen.findByAltText("ApexMetrics hero view");
+  expect(cover).toHaveAttribute("srcset", expect.stringContaining("/project-media/cake-studio-cover-1440.webp 1440w"));
+  expect(cover.parentElement.querySelector('source[type="image/avif"]')).toHaveAttribute("srcset", expect.stringContaining("/project-media/cake-studio-cover-1440.avif 1440w"));
+  expect(cover).toHaveAttribute("fetchpriority", "high");
+  const screenshot = screen.getByAltText("ApexMetrics detail 1");
+  expect(screenshot).toHaveAttribute("srcset", expect.stringContaining("/project-media/cake-studio-home-720.webp 720w"));
+  expect(screenshot).toHaveAttribute("loading", "lazy");
+  expect(screen.getByAltText("ApexMetrics detail 2")).toHaveAttribute("src", project.gallery[1]);
+});
+
 test("case study still renders when adjacent project navigation fails", async () => {
   vi.stubGlobal("fetch", vi.fn((url) => Promise.resolve(String(url).endsWith("/apexmetrics")
     ? new Response(JSON.stringify(projectList[0]), { status: 200, headers: { "Content-Type": "application/json" } })

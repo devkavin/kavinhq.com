@@ -2,7 +2,6 @@ import React from "react";
 import { ArrowRight, ArrowUp, ArrowUpRight } from "lucide-react";
 import { Link } from "react-router-dom";
 import Logo from "../brand/Logo";
-import RouteLine from "../motion/RouteLine";
 import { useSettings } from "../../context/SettingsContext";
 import { buildWhatsAppUrl } from "../../lib/whatsapp";
 
@@ -33,7 +32,6 @@ export default function Footer() {
         </div>
         <div className="studio-footer-bottom">
           <small>© {new Date().getFullYear()} KAVINHQ</small>
-          <RouteLine offset={["start end", "start 97%"]} />
           <button className="ui-link" type="button" onClick={() => window.dispatchEvent(new Event("kavinhq:scroll-top"))} data-testid="footer-back-to-top">
             Back to top <ArrowUp size={16} aria-hidden="true" />
           </button>

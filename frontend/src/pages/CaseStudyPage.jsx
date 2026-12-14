@@ -3,7 +3,7 @@ import { ArrowLeft, ExternalLink, MessageCircle } from "lucide-react";
 import { Link, useParams } from "react-router-dom";
 import PageTransition from "../components/layout/PageTransition";
 import Seo from "../components/layout/Seo";
-import ResilientImage from "../components/media/ResilientImage";
+import ProjectPreview from "../components/media/ProjectPreview";
 import ProjectGallery from "../components/projects/ProjectGallery";
 import ProjectNavigation from "../components/projects/ProjectNavigation";
 import { useSettings } from "../context/SettingsContext";
@@ -58,7 +58,9 @@ export default function CaseStudyPage() {
       <div className="stack-row">{project.stack.split(",").map((item) => <span key={item} data-testid={`stack-${slugify(item.trim())}`}>{item.trim()}</span>)}</div>
       <div className="case-actions"><a className="button button-ghost" href={project.live_url} target="_blank" rel="noreferrer" data-testid="case-live">Visit live site <ExternalLink size={15}/></a><a className="button button-primary" href={buildWhatsAppUrl(settings.whatsapp_number, message)} target="_blank" rel="noreferrer" data-testid="case-whatsapp" data-cursor="CHAT"><MessageCircle size={15}/> Start a project like this</a></div>
     </header>
-    <div className="case-cover"><ResilientImage src={project.image_url} alt={`${project.title} hero view`} /></div>
+    <div className="case-cover">
+      <ProjectPreview src={project.image_url} alt={`${project.title} hero view`} sizes="calc(100vw - clamp(2rem, 6vw, 6rem))" fetchpriority="high" decoding="async" />
+    </div>
     <section className="build-story page-shell"><div><span className="eyebrow">THE BUILD STORY</span></div><div>{project.story.split(/\n\s*\n/).filter(Boolean).map((paragraph) => <p key={paragraph}>{paragraph}</p>)}</div></section>
     <ProjectGallery images={project.gallery} title={project.title}/>
     <div className="page-shell"><ProjectNavigation projects={projects} current={project}/></div>

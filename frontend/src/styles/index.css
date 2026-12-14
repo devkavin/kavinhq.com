@@ -39,11 +39,8 @@ img { display: block; max-width: 100%; }
 .brand-word { font: 600 18px/1 "Clash Display", sans-serif; letter-spacing: .06em; }
 .brand-word span { color: #00f0ff; }
 .magnetic { display: inline-flex; }
-.heading-mask { display: block; overflow: hidden; }
-.heading-mask > span { display: block; }
 .spotlight-card { position: relative; isolation: isolate; overflow: hidden; transition: transform .5s cubic-bezier(.16,1,.3,1), border-color .5s, box-shadow .5s; }
 .spotlight-card::before { content: ""; position: absolute; inset: 0; z-index: -1; opacity: 0; pointer-events: none; background: radial-gradient(260px circle at var(--mx, 50%) var(--my, 50%), rgba(0,240,255,.1), transparent 65%); transition: opacity .4s; }
-.scroll-progress { position: fixed; z-index: 200; top: 0; left: 0; right: 0; height: 2px; transform-origin: left; background: linear-gradient(90deg, #00f0ff, #00ff87); }
 .cursor-dot, .cursor-ring { position: fixed; z-index: 500; top: 0; left: 0; pointer-events: none; transform: translate(-50%, -50%); }
 .cursor-dot { width: 8px; height: 8px; margin: -4px 0 0 -4px; border-radius: 50%; background: #00f0ff; box-shadow: 0 0 16px #00f0ff; }
 .cursor-ring { width: 36px; height: 36px; margin: -18px 0 0 -18px; border: 1px solid rgba(0,240,255,.7); border-radius: 50%; display: grid; place-items: center; }
