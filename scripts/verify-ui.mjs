@@ -213,6 +213,9 @@ async function verifyHomeInteractions(client, viewport) {
       earlyWorkPreviews: document.querySelectorAll(".work-track img").length,
       hasLocation: document.querySelector('.hero-location')?.textContent.includes('Colombo, Sri Lanka'),
       hasContactLink: document.querySelector('[data-testid="hero-cta-contact"]')?.getAttribute('href') === '/contact',
+      ctaBeams: document.querySelectorAll(".has-border-beam > .border-beam--orbit[aria-hidden=true]").length,
+      hasScrollArrow: Boolean(document.querySelector(".hero-scroll-link")),
+      introHeadingSize: parseFloat(getComputedStyle(document.querySelector("#meet-kavin")).fontSize),
       serviceLinks: document.querySelectorAll(".studio-service-card[href*='/services#']").length,
       hasServiceDiagrams: document.querySelectorAll(".studio-service-card .diagram-connector").length === 8,
     };
@@ -221,7 +224,13 @@ async function verifyHomeInteractions(client, viewport) {
   if (state.toolTips !== 1 || state.hasOtherMovingLines || !state.optimizedHero) throw new Error(`Motion or preview optimization verification failed: ${JSON.stringify(state)}`);
   if (viewport.mobile && state.earlyWorkPreviews > 0) throw new Error("The mobile page mounted carousel images before the gallery was near the viewport");
   if (state.serviceLinks !== 8 || !state.hasServiceDiagrams) throw new Error("Services are missing linked diagrams");
+  if (state.ctaBeams !== 3 || state.hasScrollArrow || state.introHeadingSize < 18) throw new Error(`Homepage CTA or heading verification failed: ${JSON.stringify(state)}`);
   await waitFor(() => evaluate(client, `document.querySelector('#faq-question-4')?.getAttribute('aria-expanded') === 'true'`), "FAQ changes answers");
+  await waitFor(() => evaluate(client, `(() => {
+    const items = document.querySelectorAll('.faq-item');
+    return getComputedStyle(items[0].querySelector('.faq-gooey-shapes')).opacity === '0'
+      && getComputedStyle(items[4].querySelector('.faq-gooey-shapes')).opacity === '1';
+  })()`), "the FAQ gooey accent passes from the previous answer to the new one");
 
   const fill = `(1 - Number.parseFloat(getComputedStyle(document.querySelector('.tool-route-fill')).strokeDashoffset))`;
   await evaluate(client, `window.scrollTo({top: 0, behavior: 'instant'})`);
@@ -267,8 +276,7 @@ async function verifyHomeInteractions(client, viewport) {
     })()`), "the centered project and its caption agree");
   }
 
-  await click(client, '.hero-scroll-link');
-  await waitFor(() => evaluate(client, `document.activeElement?.id === 'selected-work'`), "the hero jump moves keyboard focus");
+  await evaluate(client, `document.querySelector('#selected-work').scrollIntoView({block: 'start', behavior: 'instant'})`);
   await waitFor(() => evaluate(client, `Math.abs(document.querySelector('#selected-work').getBoundingClientRect().top - 100) < 10`), "selected work clears the masthead");
   if (multipleProjects) {
     await waitFor(() => evaluate(client, `(() => {
@@ -289,6 +297,14 @@ async function verifyHomeInteractions(client, viewport) {
   if (viewport.mobile && (sticky.railDisplay !== "none" || (sticky.preview && sticky.preview !== "static"))) throw new Error("Mobile storytelling did not stack");
 
   if (!viewport.mobile) {
+    await evaluate(client, `(() => {
+      const design = document.querySelector('#process-design');
+      window.scrollTo({top: scrollY + design.getBoundingClientRect().top - 225, behavior: 'instant'});
+    })()`);
+    await waitFor(() => evaluate(client, `(() => {
+      const design = document.querySelector('#process-design');
+      return design.getBoundingClientRect().top > 170 && design.dataset.active === 'true' && Boolean(design.querySelector('.border-beam--stage'));
+    })()`), "the process highlights Design at the earlier reading position");
     await click(client, '.process-rail a[href$="#process-build"]');
     await waitFor(() => evaluate(client, `document.activeElement?.id === 'process-build' && document.querySelector('.process-rail a[href$="#process-build"]')?.getAttribute('aria-current') === 'step'`), "the process rail tracks the build step");
   }
@@ -310,8 +326,11 @@ async function verifyServiceMotion(client, viewport, reduced) {
   const changed = `getComputedStyle(${part}).transform !== ${JSON.stringify(resting)}`;
   if (reduced) {
     if (await evaluate(client, changed)) throw new Error("The service illustration moves with reduced motion enabled");
+    if (await evaluate(client, `getComputedStyle(${card}.querySelector('.service-gooey')).display !== 'none'`)) throw new Error("The service gooey effect is visible under reduced motion");
   } else {
     await waitFor(() => evaluate(client, changed), "the service illustration moves on keyboard focus");
+    await waitFor(() => evaluate(client, `Number(getComputedStyle(${card}.querySelector('.service-gooey')).opacity) > .3`), "the service gooey accent blooms on focus");
+    if (await evaluate(client, `getComputedStyle(${card}.querySelector('.service-gooey circle')).fill !== 'rgb(40, 170, 160)'`)) throw new Error("The service droplets did not render in teal");
   }
   await evaluate(client, `${card}.blur()`);
   await waitFor(() => evaluate(client, `!(${changed}) && getComputedStyle(${part}).stroke !== 'rgb(8, 122, 118)'`), "the illustration returns to rest after focus leaves");
@@ -343,6 +362,8 @@ async function verifyClosingAction(client, viewport, reduced) {
   await sleep(250);
   const focusedColor = await evaluate(client, `${arrowStyle}.backgroundColor`);
   if (focusedColor === idle) throw new Error("The closing CTA lacks its focus accent");
+  const beamAnimation = await evaluate(client, `getComputedStyle(${link}.querySelector('.border-beam--orbit'), '::before').animationName`);
+  if (beamAnimation !== (reduced ? "none" : "cta-border-sweep")) throw new Error("The closing CTA beam does not match the motion preference");
   if (reduced && await evaluate(client, `${arrowStyle}.transitionDuration !== '0s'`)) throw new Error("The CTA transitions with reduced motion enabled");
   await evaluate(client, `${link}.blur()`);
   if (reduced || viewport.mobile) {

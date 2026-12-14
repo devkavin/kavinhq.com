@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { ArrowRight, Minus, Plus } from "lucide-react";
 import { Link } from "react-router-dom";
 import Reveal from "../motion/Reveal";
+import GooeyGroup from "../motion/GooeyGroup";
 
 const questions = [
   ["What affects the cost of a project?", "Scope, content, and integrations shape the estimate. We’ll define what you need before development starts."],
@@ -34,7 +35,16 @@ export default function Faq() {
                   aria-controls={`faq-answer-${index}`}
                   onClick={() => setOpen(expanded ? null : index)}
                 >
-                  {question} <span className="ui-icon-button"><Icon size={16} aria-hidden="true" /></span>
+                  {question}
+                  <span className="ui-icon-button">
+                    <svg className="faq-gooey" viewBox="0 0 54 36" aria-hidden="true">
+                      <GooeyGroup className="faq-gooey-shapes">
+                        <circle cx="37" cy="18" r="15" />
+                        <circle className="faq-gooey-drop" cx="20" cy="18" r="8" />
+                      </GooeyGroup>
+                    </svg>
+                    <Icon className="faq-toggle-icon" size={16} aria-hidden="true" />
+                  </span>
                 </button>
               </h3>
               <div className="faq-answer" id={`faq-answer-${index}`} aria-hidden={!expanded}>

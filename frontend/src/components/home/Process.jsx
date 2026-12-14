@@ -2,8 +2,8 @@ import React, { useEffect, useRef, useState } from "react";
 import { useInView } from "framer-motion";
 import { ClipboardList, Code2, PanelsTopLeft, Rocket } from "lucide-react";
 import { Link } from "react-router-dom";
-import useReducedMotion from "../../hooks/useReducedMotionPreference";
 import Reveal from "../motion/Reveal";
+import BorderBeam from "../motion/BorderBeam";
 
 const steps = [
   { id: "discover", title: "Discover", description: "We define who the site is for, what it needs to do, and how we’ll know it works.", outcome: "A clear project brief", Icon: ClipboardList },
@@ -15,7 +15,6 @@ const steps = [
 export default function Process() {
   const cards = useRef(null);
   const visible = useInView(cards);
-  const reduced = useReducedMotion();
   const [active, setActive] = useState(0);
 
   useEffect(() => {
@@ -27,7 +26,8 @@ export default function Process() {
       if (frame) return;
       frame = requestAnimationFrame(() => {
         frame = 0;
-        const readingPosition = 116 - stack.getBoundingClientRect().top;
+        const readingLine = Math.min(300, window.innerHeight * 0.34);
+        const readingPosition = readingLine - stack.getBoundingClientRect().top;
         const current = steps.findLastIndex((step) => step.offsetTop <= readingPosition);
         setActive(Math.max(0, current));
       });
@@ -62,7 +62,8 @@ export default function Process() {
         <div className="process-cards" ref={cards}>
           {steps.map(({ id, title, description, outcome, Icon }, index) => (
             <Reveal key={id} as="div">
-              <article id={`process-${id}`} className="studio-process-card" data-testid={`process-step-${index + 1}`} data-active={!reduced && active === index} tabIndex={-1}>
+              <article id={`process-${id}`} className="studio-process-card has-border-beam" data-testid={`process-step-${index + 1}`} data-active={active === index} tabIndex={-1}>
+                {visible && active === index && <BorderBeam variant="stage" />}
                 <div>
                   <h3>{title}</h3>
                   <p>{description}</p>

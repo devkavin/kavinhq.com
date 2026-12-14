@@ -1,7 +1,8 @@
 import React from "react";
-import { ArrowDown, ArrowRight } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import { Link } from "react-router-dom";
 import ResilientImage from "../media/ResilientImage";
+import BorderBeam from "../motion/BorderBeam";
 
 const previewSizes = "(max-width: 760px) min(calc(45vw - 6px), 290px), min(calc(31.28vw - 2px), 420px)";
 const previewWidths = [240, 360, 440, 528, 672, 880];
@@ -56,8 +57,9 @@ export default function Hero() {
           I’m Kavin. I build websites that make it easy to enquire or buy, and custom apps that replace repetitive work with simpler tools.
         </p>
         <div className="home-hero-actions">
-          <Link className="button button-primary" to="/contact" data-testid="hero-cta-contact">
+          <Link className="button button-primary has-border-beam" to="/contact" data-testid="hero-cta-contact">
             Discuss your project <ArrowRight size={17} aria-hidden="true" />
+            <BorderBeam />
           </Link>
           <Link className="ui-link" to="/portfolio" data-testid="hero-cta-portfolio">
             Explore my work <ArrowRight size={17} aria-hidden="true" />
@@ -65,9 +67,6 @@ export default function Hero() {
         </div>
       </div>
       <WorkExamples />
-      <Link className="hero-scroll-link" to="#selected-work" aria-label="Scroll to selected work">
-        <ArrowDown size={17} aria-hidden="true" />
-      </Link>
     </section>
   );
 }

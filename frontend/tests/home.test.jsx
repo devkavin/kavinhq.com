@@ -15,6 +15,7 @@ test("home page presents the complete project path", async () => {
   render(<HelmetProvider><MemoryRouter><HomePage /></MemoryRouter></HelmetProvider>);
   expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
   expect(screen.getByRole("heading", { level: 1 })).toHaveAccessibleName("Bring in customers. Simplify daily work.");
+  expect(screen.queryByRole("link", { name: "Scroll to selected work" })).not.toBeInTheDocument();
   expect(screen.getByRole("link", { name: "Discuss your project" })).toHaveAttribute("href", "/contact");
   const workExamples = within(screen.getByRole("complementary", { name: "Examples of my work" }));
   const cakePreview = workExamples.getByRole("img", { name: "The Cake Studio website" });

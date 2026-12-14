@@ -11,7 +11,7 @@ const principles = [
 export function Introduction() {
   return (
     <section className="studio-intro ui-shell ui-section" aria-labelledby="meet-kavin">
-      <div><h2 id="meet-kavin" className="ui-label">Meet Kavin</h2></div>
+      <div><h2 id="meet-kavin" className="studio-intro-heading">Meet Kavin</h2></div>
       <div>
         <p className="studio-intro-copy">I connect design and engineering so your site feels <span>clear, works fast,</span> and is yours to run.</p>
         <Link className="ui-link" to="/about">More about Kavin <ArrowRight size={17} aria-hidden="true" /></Link>
