@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
+import { useInView } from "framer-motion";
 import { ArrowLeft, ArrowRight, BookOpen, CalendarDays, Timer } from "lucide-react";
 import { Link } from "react-router-dom";
 import { apiRequest } from "../../lib/api";
@@ -23,6 +24,7 @@ function WorkHeading({ children }) {
 function ProjectCarousel({ projects }) {
   const [active, setActive] = useState(0);
   const trackRef = useRef(null);
+  const loadPreviews = useInView(trackRef, { once: true, margin: "180px 0px" });
   const reduced = useReducedMotion();
   const project = projects[active];
 
@@ -76,7 +78,7 @@ function ProjectCarousel({ projects }) {
         {projects.map((item, index) => (
           <li key={item.slug} className="work-slide" data-current={index === active}>
             <Link to={`/portfolio/${item.slug}`} aria-label={`Open ${item.title} case study`} data-testid={`featured-project-${item.slug}`}>
-              <ProjectPreview src={item.image_url} sizes="(max-width: 620px) 80vw, (max-width: 1334px) 73vw, 940px" alt={`${item.title} website preview`} loading="lazy" decoding="async" />
+              {loadPreviews && <ProjectPreview src={item.image_url} sizes="(max-width: 620px) 80vw, (max-width: 1334px) 70vw, 940px" alt={`${item.title} website preview`} loading="lazy" decoding="async" />}
             </Link>
           </li>
         ))}
@@ -102,13 +104,15 @@ const sylloFeatures = [
 ];
 
 function SylloFeature({ project }) {
+  const image = useRef(null);
+  const loadPreview = useInView(image, { once: true, margin: "180px 0px" });
   return (
     <section className="feature-story ui-shell" aria-labelledby="featured-build">
       <div className="feature-sticky">
         <p className="ui-label">Inside the build</p>
         <h2 id="featured-build">A calmer way to study.</h2>
-        <div className="feature-image">
-          <ProjectPreview src={project.image_url} sizes="(max-width: 900px) min(90vw, 608px), 520px" alt={`${project.title} on three overlapping browser screens`} loading="lazy" decoding="async" />
+        <div className="feature-image" ref={image}>
+          {loadPreview && <ProjectPreview src={project.image_url} sizes="(max-width: 900px) min(90vw, 608px), 520px" alt={`${project.title} on three overlapping browser screens`} loading="lazy" decoding="async" />}
         </div>
         <Link className="ui-link" to={`/portfolio/${project.slug}`}>
           Explore the Syllo case study <ArrowRight size={17} aria-hidden="true" />

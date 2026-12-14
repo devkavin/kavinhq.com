@@ -1,5 +1,5 @@
-import React, { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
-import { motion, useScroll, useTransform } from "framer-motion";
+import React, { useEffect, useId, useRef, useState } from "react";
+import { useInView } from "framer-motion";
 import useReducedMotion from "../../hooks/useReducedMotionPreference";
 
 const tools = [
@@ -13,16 +13,12 @@ function ToolsHeading() {
   const [width, setWidth] = useState(320);
   const reduced = useReducedMotion();
   const gradient = useId();
-  const { scrollYProgress } = useScroll({ target, offset: ["start 94%", "start 48%"] });
-  const tipOffset = useTransform(scrollYProgress, [0, 1], [0, -1]);
-  const tipOpacity = useTransform(scrollYProgress, [0, 0.025, 0.975, 1], [0, 1, 1, 0]);
 
-  useLayoutEffect(() => {
-    const element = target.current;
-    const measure = () => setWidth(element.clientWidth || 320);
-    measure();
-    const observer = new ResizeObserver(measure);
-    observer.observe(element);
+  useEffect(() => {
+    const observer = new ResizeObserver(([entry]) => {
+      if (entry.contentRect.width > 0) setWidth(entry.contentRect.width);
+    });
+    observer.observe(target.current);
     return () => observer.disconnect();
   }, []);
 
@@ -48,8 +44,8 @@ function ToolsHeading() {
           <path className="tool-route-fill" d={route} />
         ) : (
           <>
-            <motion.path className="tool-route-fill" d={route} stroke={`url(#${gradient})`} style={{ pathLength: scrollYProgress }} />
-            <motion.path className="tool-route-tip" d={route} pathLength="1" strokeDasharray="0.001 1" style={{ strokeDashoffset: tipOffset, opacity: tipOpacity }} />
+            <path className="tool-route-fill" d={route} pathLength="1" stroke={`url(#${gradient})`} />
+            <path className="tool-route-tip" d={route} pathLength="1" strokeDasharray="0.001 1" />
           </>
         )}
         <circle cx="5" cy="32" r="3" /><circle cx={width - 5} cy="32" r="3" />
@@ -61,55 +57,33 @@ function ToolsHeading() {
 
 export default function ToolsStrip() {
   const track = useRef(null);
+  const runs = useRef(null);
+  const firstRun = useRef(null);
   const reduced = useReducedMotion();
-  const [hovered, setHovered] = useState(false);
+  const visible = useInView(track);
   const [stopped, setStopped] = useState(false);
+  const [loopDuration, setLoopDuration] = useState(0);
 
   useEffect(() => {
-    if (reduced || hovered || stopped) return;
-
-    const element = track.current;
-    const [original, repeat] = element.children;
-    let cycleWidth = 0;
-    let frame;
-    let previousTime;
-    let position;
-
-    const measure = () => {
-      cycleWidth = repeat.getBoundingClientRect().left - original.getBoundingClientRect().left;
-    };
-
-    const advance = (time) => {
-      if (previousTime !== undefined && cycleWidth > 0) {
-        const elapsed = Math.min(time - previousTime, 64) / 1000;
-        position = (position + elapsed * pixelsPerSecond) % cycleWidth;
-        element.scrollLeft = position;
-      }
-      previousTime = time;
-      frame = requestAnimationFrame(advance);
-    };
-
-    const resize = new ResizeObserver(measure);
-    measure();
-    resize.observe(original);
-    resize.observe(element);
-
-    const visibility = new IntersectionObserver(([entry]) => {
-      cancelAnimationFrame(frame);
-      if (entry.isIntersecting) {
-        previousTime = undefined;
-        position = element.scrollLeft;
-        frame = requestAnimationFrame(advance);
-      }
+    if (reduced || stopped) return;
+    const observer = new ResizeObserver(([entry]) => {
+      const width = entry.borderBoxSize?.[0]?.inlineSize ?? entry.target.offsetWidth;
+      setLoopDuration(width / pixelsPerSecond);
     });
-    visibility.observe(element);
+    observer.observe(firstRun.current, { box: "border-box" });
+    return () => observer.disconnect();
+  }, [reduced, stopped]);
 
-    return () => {
-      cancelAnimationFrame(frame);
-      resize.disconnect();
-      visibility.disconnect();
-    };
-  }, [hovered, reduced, stopped]);
+  const stopLoop = () => {
+    if (reduced || stopped) return;
+    const animation = runs.current.getAnimations?.()[0];
+    if (typeof animation?.currentTime === "number" && loopDuration > 0) {
+      const distance = (animation.currentTime / 1000 % loopDuration) * pixelsPerSecond;
+      animation.cancel();
+      track.current.scrollLeft += distance;
+    }
+    setStopped(true);
+  };
 
   return (
     <section className="tool-strip ui-shell" aria-labelledby="tool-strip-heading">
@@ -125,19 +99,26 @@ export default function ToolsStrip() {
           aria-describedby="tool-carousel-instructions"
           tabIndex={0}
           ref={track}
-          onPointerEnter={(event) => setHovered(event.pointerType === "mouse")}
-          onPointerLeave={() => setHovered(false)}
-          onPointerDown={() => setStopped(true)}
-          onFocus={() => setStopped(true)}
+          onPointerDown={stopLoop}
+          onFocus={stopLoop}
+          onScroll={stopLoop}
         >
-          <ul className="tool-run" role="list" aria-label="Technology stack">
-            {tools.map((tool) => <li key={tool}>{tool}</li>)}
-          </ul>
-          {!reduced && (
-            <ul className="tool-run" aria-hidden="true">
+          <div
+            className="tool-runs"
+            ref={runs}
+            data-looping={!reduced && !stopped && loopDuration > 0}
+            data-visible={visible}
+            style={{ "--tools-duration": `${loopDuration}s` }}
+          >
+            <ul className="tool-run" role="list" aria-label="Technology stack" ref={firstRun}>
               {tools.map((tool) => <li key={tool}>{tool}</li>)}
             </ul>
-          )}
+            {!reduced && (
+              <ul className="tool-run" aria-hidden="true">
+                {tools.map((tool) => <li key={tool}>{tool}</li>)}
+              </ul>
+            )}
+          </div>
         </div>
       </div>
     </section>

@@ -17,7 +17,9 @@ test("home page presents the complete project path", async () => {
   expect(screen.getByRole("heading", { level: 1 })).toHaveAccessibleName("Bring in customers. Simplify daily work.");
   expect(screen.getByRole("link", { name: "Discuss your project" })).toHaveAttribute("href", "/contact");
   const workExamples = within(screen.getByRole("complementary", { name: "Examples of my work" }));
-  expect(workExamples.getByRole("img", { name: "The Cake Studio website" })).toHaveAttribute("srcset", expect.stringContaining(" 440w"));
+  const cakePreview = workExamples.getByRole("img", { name: "The Cake Studio website" });
+  expect(cakePreview).toHaveAttribute("srcset", expect.stringContaining("cake-studio-hero-528.webp 528w"));
+  expect(cakePreview.parentElement.querySelector('source[type="image/avif"]')).toHaveAttribute("srcset", expect.stringContaining("cake-studio-hero-528.avif 528w"));
   expect(workExamples.getByRole("img", { name: "Pennywise finance app" })).toBeInTheDocument();
   expect(screen.getByTestId("hero-cta-portfolio")).toHaveAttribute("href", "/portfolio");
   expect(screen.getAllByTestId(/service-card-/)).toHaveLength(8);

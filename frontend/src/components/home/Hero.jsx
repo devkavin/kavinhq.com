@@ -3,20 +3,40 @@ import { ArrowDown, ArrowRight } from "lucide-react";
 import { Link } from "react-router-dom";
 import ResilientImage from "../media/ResilientImage";
 
-const previewSizes = "(max-width: 760px) min(43vw, 290px), (max-width: 1334px) 34vw, 420px";
+const previewSizes = "(max-width: 760px) min(calc(45vw - 6px), 290px), min(calc(31.28vw - 2px), 420px)";
+const previewWidths = [240, 360, 440, 528, 672, 880];
+
+function HeroPreview({ project, alt, priority }) {
+  const base = `/project-media/${project}-hero`;
+  const candidates = (format) => previewWidths.map((width) => `${base}-${width}.${format} ${width}w`).join(", ");
+
+  return (
+    <ResilientImage
+      src={`${base}-528.webp`}
+      srcSet={candidates("webp")}
+      avifSrcSet={candidates("avif")}
+      sizes={previewSizes}
+      alt={alt}
+      width={880}
+      height={660}
+      fetchpriority={priority}
+      decoding="async"
+    />
+  );
+}
 
 function WorkExamples() {
   return (
     <aside className="hero-examples" aria-label="Examples of my work">
       <figure className="hero-example">
         <div className="hero-example-image">
-          <ResilientImage src="/project-media/cake-studio-hero-880.webp" srcSet="/project-media/cake-studio-hero-440.webp 440w, /project-media/cake-studio-hero-880.webp 880w" sizes={previewSizes} alt="The Cake Studio website" width={880} height={660} fetchpriority="high" decoding="async" />
+          <HeroPreview project="cake-studio" alt="The Cake Studio website" priority="high" />
         </div>
         <figcaption><span>Business website</span><strong>The Cake Studio</strong></figcaption>
       </figure>
       <figure className="hero-example">
         <div className="hero-example-image">
-          <ResilientImage src="/project-media/pennywise-hero-880.webp" srcSet="/project-media/pennywise-hero-440.webp 440w, /project-media/pennywise-hero-880.webp 880w" sizes={previewSizes} alt="Pennywise finance app" width={880} height={660} decoding="async" />
+          <HeroPreview project="pennywise" alt="Pennywise finance app" />
         </div>
         <figcaption><span>Custom web app</span><strong>Pennywise</strong></figcaption>
       </figure>

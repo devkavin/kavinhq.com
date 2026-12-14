@@ -209,7 +209,8 @@ async function verifyHomeInteractions(client, viewport) {
       toolPaths: tools?.querySelectorAll(".tool-route-fill").length,
       toolTips: tools?.querySelectorAll(".tool-route-tip").length,
       hasOtherMovingLines: Boolean(document.querySelector(".ui-route-fill, .process-rail-track > span, .scroll-progress")),
-      optimizedHero: [...document.querySelectorAll(".hero-examples img")].every((image) => image.currentSrc.endsWith(".webp")),
+      optimizedHero: [...document.querySelectorAll(".hero-examples img")].every((image) => /\.(avif|webp)$/.test(image.currentSrc)),
+      earlyWorkPreviews: document.querySelectorAll(".work-track img").length,
       hasLocation: document.querySelector('.hero-location')?.textContent.includes('Colombo, Sri Lanka'),
       hasContactLink: document.querySelector('[data-testid="hero-cta-contact"]')?.getAttribute('href') === '/contact',
       serviceLinks: document.querySelectorAll(".studio-service-card[href*='/services#']").length,
@@ -218,10 +219,11 @@ async function verifyHomeInteractions(client, viewport) {
   })()`);
   if (state.toolNames.length !== 16 || new Set(state.toolNames).size !== 16 || state.toolControls !== 0 || !state.hasFadedTools || !state.toolsAreUnboxed || state.toolPaths !== 1 || !state.hasLocation || !state.hasContactLink) throw new Error(`Hero or tools verification failed: ${JSON.stringify(state)}`);
   if (state.toolTips !== 1 || state.hasOtherMovingLines || !state.optimizedHero) throw new Error(`Motion or preview optimization verification failed: ${JSON.stringify(state)}`);
+  if (viewport.mobile && state.earlyWorkPreviews > 0) throw new Error("The mobile page mounted carousel images before the gallery was near the viewport");
   if (state.serviceLinks !== 8 || !state.hasServiceDiagrams) throw new Error("Services are missing linked diagrams");
   await waitFor(() => evaluate(client, `document.querySelector('#faq-question-4')?.getAttribute('aria-expanded') === 'true'`), "FAQ changes answers");
 
-  const fill = `Number.parseFloat(document.querySelector('.tool-route-fill').getAttribute('stroke-dasharray'))`;
+  const fill = `(1 - Number.parseFloat(getComputedStyle(document.querySelector('.tool-route-fill')).strokeDashoffset))`;
   await evaluate(client, `window.scrollTo({top: 0, behavior: 'instant'})`);
   await waitFor(() => evaluate(client, `${fill} < 0.85`), "the tools path starts partially filled");
   await evaluate(client, `(() => {
@@ -232,9 +234,10 @@ async function verifyHomeInteractions(client, viewport) {
   await evaluate(client, `window.scrollTo({top: 0, behavior: 'instant'})`);
   await waitFor(() => evaluate(client, `${fill} < 0.85`), "the tools path retracts when scrolling back");
   const toolsTrack = `document.querySelector('.tool-list')`;
+  const marqueeOffset = `Math.abs(new DOMMatrixReadOnly(getComputedStyle(document.querySelector('.tool-runs')).transform).m41)`;
   await evaluate(client, `${toolsTrack}.scrollIntoView({block: 'center', behavior: 'instant'})`);
-  const scrollStart = await evaluate(client, `${toolsTrack}.scrollLeft`);
-  await waitFor(() => evaluate(client, `${toolsTrack}.scrollLeft > ${scrollStart} + 8`), "the tools carousel advances automatically");
+  const offsetStart = await evaluate(client, marqueeOffset);
+  await waitFor(() => evaluate(client, `${marqueeOffset} > ${offsetStart} + 8 && ${toolsTrack}.scrollLeft === 0`), "the tools carousel moves without changing the native scroll offset");
   const toolsFocused = await evaluate(client, `(() => {
     const track = ${toolsTrack};
     track.focus({preventScroll: true});
@@ -245,7 +248,7 @@ async function verifyHomeInteractions(client, viewport) {
   const scrollAtFocus = await evaluate(client, `${toolsTrack}.scrollLeft`);
   await sleep(250);
   const scrollAfterFocus = await evaluate(client, `${toolsTrack}.scrollLeft`);
-  if (Math.abs(scrollAfterFocus - scrollAtFocus) > 1) throw new Error(`The tools carousel keeps scrolling after focus (${scrollAtFocus} to ${scrollAfterFocus})`);
+  if (Math.abs(scrollAfterFocus - scrollAtFocus) > 1 || await evaluate(client, marqueeOffset) !== 0) throw new Error("The tools carousel keeps moving after focus");
   await client.send("Input.dispatchKeyEvent", { type: "rawKeyDown", key: "ArrowRight", code: "ArrowRight", windowsVirtualKeyCode: 39 });
   await client.send("Input.dispatchKeyEvent", { type: "keyUp", key: "ArrowRight", code: "ArrowRight", windowsVirtualKeyCode: 39 });
   await waitFor(() => evaluate(client, `${toolsTrack}.scrollLeft > ${scrollAtFocus} + 8`), "the focused tools carousel scrolls with the keyboard");
@@ -295,11 +298,10 @@ async function verifyHomeInteractions(client, viewport) {
   await navigate(client, "/");
 }
 
-async function verifyContactBeam(client, viewport, reduced) {
-  const canvasSelector = '.contact-cta-beam[data-look="dither"][aria-hidden="true"] [data-beam-dither] canvas:last-child';
-  const canvas = `document.querySelector(${JSON.stringify(canvasSelector)})`;
+async function verifyClosingAction(client, viewport, reduced) {
   const link = `document.querySelector('.contact-cta[href="/contact"]')`;
-  if (await evaluate(client, `Boolean(${canvas})`)) throw new Error("The CTA starts a dither canvas before interaction");
+  const arrowStyle = `getComputedStyle(document.querySelector('.contact-cta-arrow[aria-hidden="true"]'))`;
+  const idle = await evaluate(client, `${arrowStyle}.backgroundColor`);
   const focused = await evaluate(client, `(() => {
     const link = ${link};
     link.scrollIntoView({block: 'center', behavior: 'instant'});
@@ -307,18 +309,10 @@ async function verifyContactBeam(client, viewport, reduced) {
     return link.matches(':focus-visible');
   })()`);
   if (!focused) throw new Error("The closing CTA lost its keyboard focus indicator");
-  if (reduced) {
-    await sleep(200);
-    if (await evaluate(client, `Boolean(${canvas})`)) throw new Error("The CTA started the dither canvas with reduced motion");
-  } else {
-    await waitFor(() => evaluate(client, `(() => {
-      const effect = ${canvas};
-      if (!effect || getComputedStyle(effect).pointerEvents !== 'none') return false;
-      const pixels = effect.getContext('2d').getImageData(0, 0, effect.width, effect.height).data;
-      return pixels.some((value, index) => index % 4 === 3 && value > 0);
-    })()`), "the upstream dither canvas paints after keyboard focus", 3500);
-    await waitFor(() => evaluate(client, `document.activeElement === ${link} && !${canvas}`), "the dither finishes while the link keeps focus", 3500);
-  }
+  await sleep(250);
+  const focusedColor = await evaluate(client, `${arrowStyle}.backgroundColor`);
+  if (focusedColor === idle) throw new Error("The closing CTA lacks its focus accent");
+  if (reduced && await evaluate(client, `${arrowStyle}.transitionDuration !== '0s'`)) throw new Error("The CTA transitions with reduced motion enabled");
   await evaluate(client, `${link}.blur()`);
   if (reduced || viewport.mobile) {
     await evaluate(client, "window.scrollTo({top: 0, behavior: 'instant'})");
@@ -332,9 +326,9 @@ async function verifyContactBeam(client, viewport, reduced) {
   })()`);
   await waitFor(() => evaluate(client, `getComputedStyle(document.querySelector('.studio-contact')).opacity === '1'`), "the closing CTA is visible");
   await client.send("Input.dispatchMouseEvent", {type: "mouseMoved", ...point});
-  await waitFor(() => evaluate(client, `Boolean(${canvas})`), "pointer hover mounts the upstream dither canvas");
-  await sleep(500);
-  await capture(client, "contact-cta-dither", viewport.name);
+  await sleep(1650);
+  if (await evaluate(client, `${arrowStyle}.backgroundColor`) !== focusedColor) throw new Error("The CTA accent disappeared while hovered");
+  await capture(client, "contact-cta", viewport.name);
   await client.send("Input.dispatchMouseEvent", {type: "mouseMoved", x: 0, y: 0});
   await evaluate(client, `window.scrollTo({top: 0, behavior: 'instant'})`);
 }
@@ -482,8 +476,8 @@ async function verifyViewport(chromePath, viewport) {
       await assertPage(client, name, path, heading, selector);
       if (name === "home") {
         if (await evaluate(client, `getComputedStyle(document.body).cursor === "none"`)) throw new Error("The redesigned public site should retain the native cursor");
-        await verifyContactBeam(client, viewport, false);
         await verifyHomeInteractions(client, viewport);
+        await verifyClosingAction(client, viewport, false);
       }
       if (name === "case-study") await verifyCaseGallery(client, viewport.mobile);
       await capture(client, name, viewport.name);
@@ -499,7 +493,7 @@ async function verifyViewport(chromePath, viewport) {
     if (!reducedVisible) throw new Error("The hero and full tools path should be visible with reduced motion enabled");
     const reducedTools = await evaluate(client, `document.querySelectorAll('.tool-list .tool-run').length === 1 && document.querySelector('.tool-list').scrollLeft === 0`);
     if (!reducedTools) throw new Error("The tools carousel should show one stationary list with reduced motion enabled");
-    await verifyContactBeam(client, viewport, true);
+    await verifyClosingAction(client, viewport, true);
     await capture(client, "home-reduced-motion", viewport.name);
     await client.send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "no-preference" }] });
 

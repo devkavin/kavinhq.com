@@ -1,5 +1,5 @@
-import React, { useRef, useState } from "react";
-import { useMotionValueEvent, useScroll } from "framer-motion";
+import React, { useEffect, useRef, useState } from "react";
+import { useInView } from "framer-motion";
 import { ClipboardList, Code2, PanelsTopLeft, Rocket } from "lucide-react";
 import { Link } from "react-router-dom";
 import useReducedMotion from "../../hooks/useReducedMotionPreference";
@@ -14,17 +14,33 @@ const steps = [
 
 export default function Process() {
   const cards = useRef(null);
+  const visible = useInView(cards);
   const reduced = useReducedMotion();
   const [active, setActive] = useState(0);
-  const { scrollYProgress } = useScroll({ target: cards, offset: ["start 116px", "end 116px"] });
 
-  useMotionValueEvent(scrollYProgress, "change", (progress) => {
+  useEffect(() => {
+    if (!visible) return;
     const stack = cards.current;
-    if (!stack) return;
-    const readingPosition = progress * stack.offsetHeight;
-    const current = Array.from(stack.children).findLastIndex((step) => step.offsetTop <= readingPosition);
-    setActive(Math.max(0, current));
-  });
+    const steps = Array.from(stack.children);
+    let frame = 0;
+    const update = () => {
+      if (frame) return;
+      frame = requestAnimationFrame(() => {
+        frame = 0;
+        const readingPosition = 116 - stack.getBoundingClientRect().top;
+        const current = steps.findLastIndex((step) => step.offsetTop <= readingPosition);
+        setActive(Math.max(0, current));
+      });
+    };
+    update();
+    window.addEventListener("scroll", update, { passive: true });
+    window.addEventListener("resize", update);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener("scroll", update);
+      window.removeEventListener("resize", update);
+    };
+  }, [visible]);
 
   return (
     <section className="studio-process ui-shell ui-section" id="process" aria-labelledby="process-heading">

@@ -25,7 +25,7 @@ export default function ProjectPreview({ src, sizes, ...props }) {
   if (!isCover && !bundledDetails.has(localPath)) return <ResilientImage src={src} {...props} />;
 
   const base = localPath.slice(0, -4);
-  const widths = isCover ? [576, 1152, 1440] : [720, 1440];
+  const widths = isCover ? [360, 576, 768, 960, 1152, 1440] : [720, 1440];
   const srcSet = (format) => widths.map((width) => `${base}-${width}.${format} ${width}w`).join(", ");
   return (
     <ResilientImage
