@@ -355,6 +355,19 @@
 }
 .studio-contact h2 { margin: 0; font: 650 clamp(1.6rem, 4.1vw, 3.25rem)/1.12 var(--sans); letter-spacing: -.055em; }
 .studio-contact .button { flex: none; }
+.contact-cta-wrap {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+}
+.contact-cta-wrap > .contact-cta-beam {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+@media (forced-colors: active) {
+  .contact-cta-beam { display: none; }
+}
 
 @media (max-width: 900px) {
   .feature-story, .studio-process-layout { grid-template-columns: 1fr; gap: 1.35rem; }

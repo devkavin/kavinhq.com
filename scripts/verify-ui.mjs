@@ -295,6 +295,50 @@ async function verifyHomeInteractions(client, viewport) {
   await navigate(client, "/");
 }
 
+async function verifyContactBeam(client, viewport, reduced) {
+  const canvasSelector = '.contact-cta-beam[data-look="dither"][aria-hidden="true"] [data-beam-dither] canvas:last-child';
+  const canvas = `document.querySelector(${JSON.stringify(canvasSelector)})`;
+  const link = `document.querySelector('.contact-cta[href="/contact"]')`;
+  if (await evaluate(client, `Boolean(${canvas})`)) throw new Error("The CTA starts a dither canvas before interaction");
+  const focused = await evaluate(client, `(() => {
+    const link = ${link};
+    link.scrollIntoView({block: 'center', behavior: 'instant'});
+    link.focus({preventScroll: true});
+    return link.matches(':focus-visible');
+  })()`);
+  if (!focused) throw new Error("The closing CTA lost its keyboard focus indicator");
+  if (reduced) {
+    await sleep(200);
+    if (await evaluate(client, `Boolean(${canvas})`)) throw new Error("The CTA started the dither canvas with reduced motion");
+  } else {
+    await waitFor(() => evaluate(client, `(() => {
+      const effect = ${canvas};
+      if (!effect || getComputedStyle(effect).pointerEvents !== 'none') return false;
+      const pixels = effect.getContext('2d').getImageData(0, 0, effect.width, effect.height).data;
+      return pixels.some((value, index) => index % 4 === 3 && value > 0);
+    })()`), "the upstream dither canvas paints after keyboard focus", 3500);
+    await waitFor(() => evaluate(client, `document.activeElement === ${link} && !${canvas}`), "the dither finishes while the link keeps focus", 3500);
+  }
+  await evaluate(client, `${link}.blur()`);
+  if (reduced || viewport.mobile) {
+    await evaluate(client, "window.scrollTo({top: 0, behavior: 'instant'})");
+    return;
+  }
+  const point = await evaluate(client, `(() => {
+    const link = document.querySelector('.contact-cta');
+    link.scrollIntoView({block: 'center', behavior: 'instant'});
+    const box = link.getBoundingClientRect();
+    return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+  })()`);
+  await waitFor(() => evaluate(client, `getComputedStyle(document.querySelector('.studio-contact')).opacity === '1'`), "the closing CTA is visible");
+  await client.send("Input.dispatchMouseEvent", {type: "mouseMoved", ...point});
+  await waitFor(() => evaluate(client, `Boolean(${canvas})`), "pointer hover mounts the upstream dither canvas");
+  await sleep(500);
+  await capture(client, "contact-cta-dither", viewport.name);
+  await client.send("Input.dispatchMouseEvent", {type: "mouseMoved", x: 0, y: 0});
+  await evaluate(client, `window.scrollTo({top: 0, behavior: 'instant'})`);
+}
+
 async function verifyCaseGallery(client, mobile) {
   const state = await evaluate(client, `(() => {
     const gallery = document.querySelector(".case-gallery");
@@ -438,6 +482,7 @@ async function verifyViewport(chromePath, viewport) {
       await assertPage(client, name, path, heading, selector);
       if (name === "home") {
         if (await evaluate(client, `getComputedStyle(document.body).cursor === "none"`)) throw new Error("The redesigned public site should retain the native cursor");
+        await verifyContactBeam(client, viewport, false);
         await verifyHomeInteractions(client, viewport);
       }
       if (name === "case-study") await verifyCaseGallery(client, viewport.mobile);
@@ -454,6 +499,7 @@ async function verifyViewport(chromePath, viewport) {
     if (!reducedVisible) throw new Error("The hero and full tools path should be visible with reduced motion enabled");
     const reducedTools = await evaluate(client, `document.querySelectorAll('.tool-list .tool-run').length === 1 && document.querySelector('.tool-list').scrollLeft === 0`);
     if (!reducedTools) throw new Error("The tools carousel should show one stationary list with reduced motion enabled");
+    await verifyContactBeam(client, viewport, true);
     await capture(client, "home-reduced-motion", viewport.name);
     await client.send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "no-preference" }] });
 
