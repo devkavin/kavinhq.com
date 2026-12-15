@@ -1,8 +1,7 @@
 import React, { useState } from "react";
-import { ArrowRight, Minus, Plus } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import { Link } from "react-router-dom";
 import Reveal from "../motion/Reveal";
-import GooeyGroup from "../motion/GooeyGroup";
 
 const questions = [
   ["What affects the cost of a project?", "Scope, content, and integrations shape the estimate. We’ll define what you need before development starts."],
@@ -24,7 +23,6 @@ export default function Faq() {
       <div className="faq-list">
         {questions.map(([question, answer], index) => {
           const expanded = index === open;
-          const Icon = expanded ? Minus : Plus;
           return (
             <div className="faq-item" key={question} data-open={expanded}>
               <h3>
@@ -37,13 +35,10 @@ export default function Faq() {
                 >
                   {question}
                   <span className="ui-icon-button">
-                    <svg className="faq-gooey" viewBox="0 0 54 36" aria-hidden="true">
-                      <GooeyGroup className="faq-gooey-shapes">
-                        <circle cx="37" cy="18" r="15" />
-                        <circle className="faq-gooey-drop" cx="20" cy="18" r="8" />
-                      </GooeyGroup>
+                    <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true" focusable="false">
+                      <path d="M4 8h8" />
+                      <path className="faq-toggle-stem" d="M8 4v8" />
                     </svg>
-                    <Icon className="faq-toggle-icon" size={16} aria-hidden="true" />
                   </span>
                 </button>
               </h3>

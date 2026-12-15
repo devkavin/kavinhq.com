@@ -1,16 +1,4 @@
 import React from "react";
-import GooeyGroup from "../motion/GooeyGroup";
-
-const gooeyAnchors = {
-  "landing-pages": [211, 27],
-  "custom-apps": [68, 47],
-  "e-commerce": [180, 53],
-  "business-sites": [117, 46],
-  "templates-custom": [132, 44],
-  "ui-ux-design": [118, 49],
-  "website-fixes": [119, 54],
-  "managed-hosting": [145, 47],
-};
 
 const diagrams = {
   "landing-pages": <>
@@ -96,15 +84,8 @@ const diagrams = {
 };
 
 export default function ServiceDiagram({ service }) {
-  const anchor = gooeyAnchors[service];
   return (
     <svg className="service-diagram" viewBox="0 0 236 95" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" strokeLinecap="round">
-      {anchor && (
-        <GooeyGroup className="service-gooey">
-          <circle cx={anchor[0]} cy={anchor[1]} r="12" />
-          <circle className="service-gooey-drop" cx={anchor[0] - 15} cy={anchor[1] + 10} r="9" />
-        </GooeyGroup>
-      )}
       {diagrams[service]}
     </svg>
   );

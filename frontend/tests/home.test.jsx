@@ -61,10 +61,13 @@ test("FAQ opens the requested answer and closes the previous answer", async () =
 
   const cost = screen.getByRole("button", { name: "What affects the cost of a project?" });
   const ownership = screen.getByRole("button", { name: "Will I own the website?" });
+  const icon = ownership.querySelector(".faq-toggle-stem");
+  expect(icon).toBeInTheDocument();
   expect(cost).toHaveAttribute("aria-expanded", "true");
   fireEvent.click(ownership);
   expect(cost).toHaveAttribute("aria-expanded", "false");
   expect(ownership).toHaveAttribute("aria-expanded", "true");
+  expect(ownership.querySelector(".faq-toggle-stem")).toBe(icon);
   await waitFor(() => expect(screen.getByText(/you receive the website and the access/i)).toBeVisible());
   fireEvent.click(ownership);
   expect(ownership).toHaveAttribute("aria-expanded", "false");

@@ -227,10 +227,10 @@ async function verifyHomeInteractions(client, viewport) {
   if (state.ctaBeams !== 3 || state.hasScrollArrow || state.introHeadingSize < 18) throw new Error(`Homepage CTA or heading verification failed: ${JSON.stringify(state)}`);
   await waitFor(() => evaluate(client, `document.querySelector('#faq-question-4')?.getAttribute('aria-expanded') === 'true'`), "FAQ changes answers");
   await waitFor(() => evaluate(client, `(() => {
-    const items = document.querySelectorAll('.faq-item');
-    return getComputedStyle(items[0].querySelector('.faq-gooey-shapes')).opacity === '0'
-      && getComputedStyle(items[4].querySelector('.faq-gooey-shapes')).opacity === '1';
-  })()`), "the FAQ gooey accent passes from the previous answer to the new one");
+    const stem = (question) => question.querySelector('.faq-toggle-stem');
+    const rotation = (id) => new DOMMatrixReadOnly(getComputedStyle(stem(document.getElementById(id))).transform).b;
+    return rotation('faq-question-0') === 0 && rotation('faq-question-4') === 1;
+  })()`), "the previous FAQ icon returns to a plus and the new one folds to a minus");
 
   const fill = `(1 - Number.parseFloat(getComputedStyle(document.querySelector('.tool-route-fill')).strokeDashoffset))`;
   await evaluate(client, `window.scrollTo({top: 0, behavior: 'instant'})`);
@@ -319,6 +319,7 @@ async function verifyServiceMotion(client, viewport, reduced) {
   const part = `${card}.querySelector('.diagram-action')`;
   const hasMotion = await evaluate(client, `[...document.querySelectorAll('.studio-service-card[href*="/services#"]')].every((link) => link.querySelector('.diagram-action'))`);
   if (!hasMotion) throw new Error("A service card is missing its illustration interaction");
+  if (await evaluate(client, `Boolean(document.querySelector('.service-diagram filter'))`)) throw new Error("A service illustration still renders an SVG filter");
 
   const resting = await evaluate(client, `getComputedStyle(${part}).transform`);
   await evaluate(client, `${card}.scrollIntoView({block: 'center', behavior: 'instant'});${card}.focus({preventScroll: true});`);
@@ -326,11 +327,8 @@ async function verifyServiceMotion(client, viewport, reduced) {
   const changed = `getComputedStyle(${part}).transform !== ${JSON.stringify(resting)}`;
   if (reduced) {
     if (await evaluate(client, changed)) throw new Error("The service illustration moves with reduced motion enabled");
-    if (await evaluate(client, `getComputedStyle(${card}.querySelector('.service-gooey')).display !== 'none'`)) throw new Error("The service gooey effect is visible under reduced motion");
   } else {
     await waitFor(() => evaluate(client, changed), "the service illustration moves on keyboard focus");
-    await waitFor(() => evaluate(client, `Number(getComputedStyle(${card}.querySelector('.service-gooey')).opacity) > .3`), "the service gooey accent blooms on focus");
-    if (await evaluate(client, `getComputedStyle(${card}.querySelector('.service-gooey circle')).fill !== 'rgb(40, 170, 160)'`)) throw new Error("The service droplets did not render in teal");
   }
   await evaluate(client, `${card}.blur()`);
   await waitFor(() => evaluate(client, `!(${changed}) && getComputedStyle(${part}).stroke !== 'rgb(8, 122, 118)'`), "the illustration returns to rest after focus leaves");
@@ -546,6 +544,8 @@ async function verifyViewport(chromePath, viewport) {
     if (!reducedVisible) throw new Error("The hero and full tools path should be visible with reduced motion enabled");
     const reducedTools = await evaluate(client, `document.querySelectorAll('.tool-list .tool-run').length === 1 && document.querySelector('.tool-list').scrollLeft === 0`);
     if (!reducedTools) throw new Error("The tools carousel should show one stationary list with reduced motion enabled");
+    const reducedFaq = await evaluate(client, `getComputedStyle(document.querySelector('.faq-toggle-stem')).transitionDuration === '0s'`);
+    if (!reducedFaq) throw new Error("The FAQ icon moves with reduced motion enabled");
     await verifyServiceMotion(client, viewport, true);
     await verifyClosingAction(client, viewport, true);
     await capture(client, "home-reduced-motion", viewport.name);
