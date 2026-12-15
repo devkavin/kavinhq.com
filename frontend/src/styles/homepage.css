@@ -398,8 +398,39 @@
 .faq-item:is([data-open="true"], :focus-within, :hover) { border-color: #9eb6bc; }
 .faq-item h3 { margin: 0; font-size: clamp(.95rem, 1.55vw, 1.125rem); line-height: 1.35; }
 .faq-item button { display: flex; justify-content: space-between; align-items: center; gap: 1rem; width: 100%; padding: .7rem 1rem; border: 0; border-radius: 14px; background: transparent; text-align: start; font-weight: 650; }
-.faq-item .ui-icon-button { height: 2rem; width: 2rem; border-radius: 50%; }
-.faq-item button[aria-expanded="true"] .ui-icon-button { background: var(--ink); color: var(--surface); border-color: var(--ink); }
+@property --faq-toggle-progress {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 0;
+}
+.faq-toggle {
+  position: relative;
+  isolation: isolate;
+  width: 2rem;
+  height: 2rem;
+  border: 0;
+  background: transparent;
+}
+.faq-toggle::before {
+  --faq-stretch: calc(4 * var(--faq-toggle-progress, 0) * (1 - var(--faq-toggle-progress, 0)));
+  --faq-rounding: calc(16% * var(--faq-stretch));
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  border: 1px solid var(--line);
+  border-radius: calc(50% + var(--faq-rounding)) calc(50% - var(--faq-rounding)) calc(50% - var(--faq-rounding)) calc(50% + var(--faq-rounding)) / 50%;
+  background: var(--surface);
+  transform: translateX(calc(-2px * var(--faq-stretch))) scale(calc(1 + .28 * var(--faq-stretch)), calc(1 - .2 * var(--faq-stretch)));
+  transition: --faq-toggle-progress .36s cubic-bezier(.35, .05, .25, 1), background-color .2s, border-color .2s;
+}
+.faq-item button[aria-expanded="true"] .faq-toggle { color: var(--surface); }
+.faq-item button[aria-expanded="true"] .faq-toggle::before {
+  --faq-toggle-progress: 1;
+  background-color: var(--ink);
+  border-color: var(--ink);
+}
 .faq-toggle-stem {
   transform-box: view-box;
   transform-origin: center;

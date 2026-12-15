@@ -34,7 +34,7 @@ export default function Faq() {
                   onClick={() => setOpen(expanded ? null : index)}
                 >
                   {question}
-                  <span className="ui-icon-button">
+                  <span className="ui-icon-button faq-toggle">
                     <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true" focusable="false">
                       <path d="M4 8h8" />
                       <path className="faq-toggle-stem" d="M8 4v8" />

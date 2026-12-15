@@ -199,8 +199,6 @@ async function verifyHomeInteractions(client, viewport) {
   })()`), "both hero project previews load");
   const state = await evaluate(client, `(() => {
     const tools = document.querySelector(".tool-strip");
-    const ownership = [...document.querySelectorAll(".faq-item button")].find((item) => item.textContent.includes("Will I own the website?"));
-    ownership?.click();
     return {
       toolNames: [...tools.querySelectorAll('.tool-run:not([aria-hidden]) li')].map((item) => item.textContent),
       toolControls: tools?.querySelectorAll("button").length,
@@ -225,12 +223,35 @@ async function verifyHomeInteractions(client, viewport) {
   if (viewport.mobile && state.earlyWorkPreviews > 0) throw new Error("The mobile page mounted carousel images before the gallery was near the viewport");
   if (state.serviceLinks !== 8 || !state.hasServiceDiagrams) throw new Error("Services are missing linked diagrams");
   if (state.ctaBeams !== 3 || state.hasScrollArrow || state.introHeadingSize < 18) throw new Error(`Homepage CTA or heading verification failed: ${JSON.stringify(state)}`);
+  const faqStretches = await evaluate(client, `new Promise((resolve) => {
+    const closing = document.querySelector('#faq-question-0 .faq-toggle');
+    const next = document.querySelector('#faq-question-4');
+    const opening = next.querySelector('.faq-toggle');
+    const stretched = (toggle) => {
+      const { a, d } = new DOMMatrixReadOnly(getComputedStyle(toggle, '::before').transform);
+      return a > 1.12 && d < .9;
+    };
+    next.click();
+    const start = performance.now();
+    const sample = () => {
+      if (stretched(closing) && stretched(opening)) resolve(true);
+      else if (performance.now() - start > 600) resolve(false);
+      else requestAnimationFrame(sample);
+    };
+    requestAnimationFrame(sample);
+  })`);
+  if (!faqStretches) throw new Error("The FAQ circles should stretch as answers open and close");
   await waitFor(() => evaluate(client, `document.querySelector('#faq-question-4')?.getAttribute('aria-expanded') === 'true'`), "FAQ changes answers");
   await waitFor(() => evaluate(client, `(() => {
-    const stem = (question) => question.querySelector('.faq-toggle-stem');
-    const rotation = (id) => new DOMMatrixReadOnly(getComputedStyle(stem(document.getElementById(id))).transform).b;
-    return rotation('faq-question-0') === 0 && rotation('faq-question-4') === 1;
-  })()`), "the previous FAQ icon returns to a plus and the new one folds to a minus");
+    const settled = (id, expectedRotation) => {
+      const toggle = document.querySelector('#' + id + ' .faq-toggle');
+      const stem = toggle.querySelector('.faq-toggle-stem');
+      const rotation = new DOMMatrixReadOnly(getComputedStyle(stem).transform).b;
+      const circle = new DOMMatrixReadOnly(getComputedStyle(toggle, '::before').transform);
+      return rotation === expectedRotation && circle.isIdentity;
+    };
+    return settled('faq-question-0', 0) && settled('faq-question-4', 1);
+  })()`), "the FAQ controls settle back into circles with a plus and minus");
 
   const fill = `(1 - Number.parseFloat(getComputedStyle(document.querySelector('.tool-route-fill')).strokeDashoffset))`;
   await evaluate(client, `window.scrollTo({top: 0, behavior: 'instant'})`);
@@ -544,8 +565,12 @@ async function verifyViewport(chromePath, viewport) {
     if (!reducedVisible) throw new Error("The hero and full tools path should be visible with reduced motion enabled");
     const reducedTools = await evaluate(client, `document.querySelectorAll('.tool-list .tool-run').length === 1 && document.querySelector('.tool-list').scrollLeft === 0`);
     if (!reducedTools) throw new Error("The tools carousel should show one stationary list with reduced motion enabled");
-    const reducedFaq = await evaluate(client, `getComputedStyle(document.querySelector('.faq-toggle-stem')).transitionDuration === '0s'`);
-    if (!reducedFaq) throw new Error("The FAQ icon moves with reduced motion enabled");
+    const reducedFaq = await evaluate(client, `(() => {
+      const toggle = document.querySelector('.faq-toggle');
+      return getComputedStyle(toggle.querySelector('.faq-toggle-stem')).transitionDuration === '0s'
+        && getComputedStyle(toggle, '::before').transitionDuration === '0s';
+    })()`);
+    if (!reducedFaq) throw new Error("The FAQ toggle moves with reduced motion enabled");
     await verifyServiceMotion(client, viewport, true);
     await verifyClosingAction(client, viewport, true);
     await capture(client, "home-reduced-motion", viewport.name);
